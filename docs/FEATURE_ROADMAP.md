@@ -604,7 +604,7 @@ Do not automatically interpret a numerical increase as improvement. The meaning 
 
 **Git branch:** `feature/exercise-recommendations`
 
-**Status:** Not started
+**Status:** Completed (merged to `main`)
 
 ## Objective
 
@@ -710,17 +710,17 @@ Allow clinicians to review adherence alongside gait assessment progress.
 
 ## Acceptance Criteria
 
-- [ ] Exercise library supports structured exercise records.
-- [ ] Suggested exercises can be linked to assessment findings.
-- [ ] Clinicians must approve assignments.
-- [ ] Clinicians can customize exercise prescriptions.
-- [ ] Patients can access their assigned exercises.
-- [ ] Demonstration videos and instructions work.
-- [ ] Exercise completion persists correctly.
-- [ ] Completion history is accurate.
-- [ ] Clinicians can review patient adherence.
-- [ ] Patient privacy and authorization are enforced.
-- [ ] Existing patient and clinician account functionality remains operational.
+- [x] Exercise library supports structured exercise records.
+- [x] Suggested exercises can be linked to assessment findings.
+- [x] Clinicians must approve assignments.
+- [x] Clinicians can customize exercise prescriptions.
+- [x] Patients can access their assigned exercises.
+- [x] Demonstration videos and instructions work.
+- [x] Exercise completion persists correctly.
+- [x] Completion history is accurate.
+- [x] Clinicians can review patient adherence.
+- [x] Patient privacy and authorization are enforced.
+- [x] Existing patient and clinician account functionality remains operational.
 
 **Dependency:** Features 01, 02, 04 and 05.
 
