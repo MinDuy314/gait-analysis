@@ -7,6 +7,7 @@ from src.database.models import (
     User, Subject, Session, Recording, AnalysisJob,
     AssessmentRecord, BaselineRecord, ProgressRecord, ReportRecord, DeletionLog,
     ClinicalObservation, ClinicalFindingRecord,
+    Exercise, ExerciseAssignment, ExerciseCompletion,
 )
 
 
@@ -399,3 +400,93 @@ class ClinicalFindingRepository:
         self.db.commit()
         self.db.refresh(finding)
         return finding
+
+
+class ExerciseRepository:
+    def __init__(self, db: DBSession):
+        self.db = db
+
+    def list_active(
+        self,
+        target_body_area: Optional[str] = None,
+        difficulty_level: Optional[str] = None,
+    ) -> List[Exercise]:
+        q = self.db.query(Exercise).filter(Exercise.is_active == True)
+        if target_body_area:
+            q = q.filter(Exercise.target_body_area == target_body_area)
+        if difficulty_level:
+            q = q.filter(Exercise.difficulty_level == difficulty_level)
+        return q.order_by(Exercise.name.asc()).all()
+
+    def get(self, exercise_id: str) -> Optional[Exercise]:
+        return self.db.query(Exercise).filter(Exercise.id == exercise_id).first()
+
+    def get_by_slug(self, slug: str) -> Optional[Exercise]:
+        return self.db.query(Exercise).filter(Exercise.slug == slug).first()
+
+    def create(self, **kwargs) -> Exercise:
+        ex = Exercise(id=str(uuid.uuid4()), **kwargs)
+        self.db.add(ex)
+        self.db.commit()
+        self.db.refresh(ex)
+        return ex
+
+
+class ExerciseAssignmentRepository:
+    def __init__(self, db: DBSession):
+        self.db = db
+
+    def create(self, **kwargs) -> ExerciseAssignment:
+        a = ExerciseAssignment(id=str(uuid.uuid4()), **kwargs)
+        self.db.add(a)
+        self.db.commit()
+        self.db.refresh(a)
+        return a
+
+    def get(self, assignment_id: str) -> Optional[ExerciseAssignment]:
+        return self.db.query(ExerciseAssignment).filter(ExerciseAssignment.id == assignment_id).first()
+
+    def list_for_subject(self, subject_id: str) -> List[ExerciseAssignment]:
+        return (
+            self.db.query(ExerciseAssignment)
+            .filter(ExerciseAssignment.subject_id == subject_id)
+            .order_by(ExerciseAssignment.created_at.desc())
+            .all()
+        )
+
+    def update(self, assignment: ExerciseAssignment, **fields) -> ExerciseAssignment:
+        for k, v in fields.items():
+            if hasattr(assignment, k):
+                setattr(assignment, k, v)
+        assignment.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(assignment)
+        return assignment
+
+
+class ExerciseCompletionRepository:
+    def __init__(self, db: DBSession):
+        self.db = db
+
+    def create(self, **kwargs) -> ExerciseCompletion:
+        c = ExerciseCompletion(id=str(uuid.uuid4()), **kwargs)
+        self.db.add(c)
+        self.db.commit()
+        self.db.refresh(c)
+        return c
+
+    def list_for_subject(self, subject_id: str) -> List[ExerciseCompletion]:
+        return (
+            self.db.query(ExerciseCompletion)
+            .filter(ExerciseCompletion.subject_id == subject_id)
+            .order_by(ExerciseCompletion.completed_at.desc())
+            .all()
+        )
+
+    def list_for_assignment(self, assignment_id: str) -> List[ExerciseCompletion]:
+        return (
+            self.db.query(ExerciseCompletion)
+            .filter(ExerciseCompletion.assignment_id == assignment_id)
+            .order_by(ExerciseCompletion.completed_at.desc())
+            .all()
+        )

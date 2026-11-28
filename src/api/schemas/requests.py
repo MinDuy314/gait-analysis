@@ -211,3 +211,78 @@ class FindingReviewRequest(BaseModel):
         if val not in ALLOWED_FINDING_REVIEW_STATUSES:
             raise ValueError(f"Unsupported review_status: {v}")
         return val
+
+
+class ExerciseCreate(BaseModel):
+    slug: str = Field(..., min_length=2, max_length=100)
+    name: str = Field(..., min_length=2, max_length=200)
+    description: str = Field(..., min_length=2, max_length=2000)
+    target_body_area: str = Field(..., min_length=2, max_length=100)
+    rehabilitation_objective: str = Field(..., min_length=2, max_length=1000)
+    difficulty_level: str = "beginner"
+    instructions: List[str] = Field(..., min_length=1)
+    demo_video_url: Optional[str] = None
+    recommended_reps: Optional[int] = Field(None, ge=1, le=500)
+    recommended_sets: Optional[int] = Field(None, ge=1, le=50)
+    recommended_duration_s: Optional[int] = Field(None, ge=1, le=7200)
+    contraindications: Optional[List[str]] = None
+    relevant_finding_keys: Optional[List[str]] = None
+
+    @field_validator("difficulty_level")
+    @classmethod
+    def _validate_difficulty(cls, v: str) -> str:
+        val = (v or "").strip().lower()
+        if val not in {"beginner", "intermediate", "advanced"}:
+            raise ValueError(f"Unsupported difficulty_level: {v}")
+        return val
+
+
+class ExerciseAssignmentCreate(BaseModel):
+    exercise_id: str
+    session_id: Optional[str] = None
+    finding_id: Optional[str] = None
+    sets: Optional[int] = Field(None, ge=1, le=50)
+    reps: Optional[int] = Field(None, ge=1, le=500)
+    duration_s: Optional[int] = Field(None, ge=1, le=7200)
+    frequency_per_week: int = Field(3, ge=1, le=21)
+    custom_instructions: Optional[str] = Field(None, max_length=2000)
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class ExerciseAssignmentUpdate(BaseModel):
+    status: Optional[str] = None
+    sets: Optional[int] = Field(None, ge=1, le=50)
+    reps: Optional[int] = Field(None, ge=1, le=500)
+    duration_s: Optional[int] = Field(None, ge=1, le=7200)
+    frequency_per_week: Optional[int] = Field(None, ge=1, le=21)
+    custom_instructions: Optional[str] = Field(None, max_length=2000)
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    discontinued_reason: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("status")
+    @classmethod
+    def _validate_status(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        val = v.strip().lower()
+        if val not in {"active", "discontinued", "completed"}:
+            raise ValueError(f"Unsupported assignment status: {v}")
+        return val
+
+
+class ExerciseCompletionCreate(BaseModel):
+    completion_status: str
+    actual_sets: Optional[int] = Field(None, ge=0, le=50)
+    actual_reps: Optional[int] = Field(None, ge=0, le=500)
+    patient_feedback: Optional[str] = Field(None, max_length=2000)
+    pain_or_discomfort: bool = False
+
+    @field_validator("completion_status")
+    @classmethod
+    def _validate_completion_status(cls, v: str) -> str:
+        val = (v or "").strip().lower()
+        if val not in {"completed", "partially_completed", "missed"}:
+            raise ValueError(f"Unsupported completion_status: {v}")
+        return val
