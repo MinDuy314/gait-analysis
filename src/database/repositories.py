@@ -5,7 +5,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session as DBSession
 from src.database.models import (
     User, Subject, Session, Recording, AnalysisJob,
-    AssessmentRecord, BaselineRecord, ProgressRecord, ReportRecord, DeletionLog
+    AssessmentRecord, BaselineRecord, ProgressRecord, ReportRecord, DeletionLog,
+    ClinicalObservation,
 )
 
 
@@ -161,6 +162,21 @@ class RecordingRepository:
         self.db.commit()
         return True
 
+    def update_overlay_data(
+        self,
+        recording_id: str,
+        overlay_data_path: Optional[str],
+    ) -> bool:
+        """Persist per-frame overlay JSON path. Returns True if the recording was found."""
+        r = self.get(recording_id)
+        if not r:
+            return False
+        r.overlay_data_path = overlay_data_path
+        self.db.commit()
+        return True
+        self.db.commit()
+        return True
+
 
 class JobRepository:
     def __init__(self, db: DBSession):
@@ -217,3 +233,76 @@ class JobRepository:
         if status in ("completed", "failed", "cancelled", "partially_completed"):
             j.completed_at = datetime.utcnow()
         self.db.commit()
+
+
+class ClinicalObservationRepository:
+    def __init__(self, db: DBSession):
+        self.db = db
+
+    def create(
+        self,
+        session_id: str,
+        recording_id: str,
+        subject_id: str,
+        timestamp_s: float,
+        observation_text: str,
+        clinician_id: str,
+        clinician_name: Optional[str] = None,
+        gait_phase: Optional[str] = None,
+        leg: Optional[str] = None,
+    ) -> ClinicalObservation:
+        obs = ClinicalObservation(
+            id=str(uuid.uuid4()),
+            session_id=session_id,
+            recording_id=recording_id,
+            subject_id=subject_id,
+            timestamp_s=float(timestamp_s),
+            gait_phase=gait_phase,
+            leg=leg,
+            observation_text=observation_text,
+            clinician_id=clinician_id,
+            clinician_name=clinician_name,
+        )
+        self.db.add(obs)
+        self.db.commit()
+        self.db.refresh(obs)
+        return obs
+
+    def get(self, observation_id: str) -> Optional[ClinicalObservation]:
+        return (
+            self.db.query(ClinicalObservation)
+            .filter(ClinicalObservation.id == observation_id, ClinicalObservation.is_deleted == False)
+            .first()
+        )
+
+    def list_for_recording(self, recording_id: str) -> List[ClinicalObservation]:
+        return (
+            self.db.query(ClinicalObservation)
+            .filter(ClinicalObservation.recording_id == recording_id, ClinicalObservation.is_deleted == False)
+            .order_by(ClinicalObservation.timestamp_s.asc(), ClinicalObservation.created_at.asc())
+            .all()
+        )
+
+    def list_for_session(self, session_id: str) -> List[ClinicalObservation]:
+        return (
+            self.db.query(ClinicalObservation)
+            .filter(ClinicalObservation.session_id == session_id, ClinicalObservation.is_deleted == False)
+            .order_by(ClinicalObservation.timestamp_s.asc(), ClinicalObservation.created_at.asc())
+            .all()
+        )
+
+    def update(self, obs: ClinicalObservation, **fields) -> ClinicalObservation:
+        for k, v in fields.items():
+            if hasattr(obs, k):
+                setattr(obs, k, v)
+        obs.updated_at = datetime.utcnow()
+        self.db.commit()
+        self.db.refresh(obs)
+        return obs
+
+    def soft_delete(self, obs: ClinicalObservation, deleted_by: Optional[str] = None) -> bool:
+        obs.is_deleted = True
+        obs.updated_at = datetime.utcnow()
+        self.db.add(DeletionLog(entity_type="clinical_observation", entity_id=obs.id, deleted_by=deleted_by))
+        self.db.commit()
+        return True

@@ -81,6 +81,7 @@ class Recording(Base):
     validation_message = Column(Text, nullable=True)
     annotated_video_path = Column(String, nullable=True)
     annotation_status = Column(String, nullable=True, default="pending")
+    overlay_data_path = Column(String, nullable=True)
     quality_status = Column(String, nullable=True)  # valid, low_confidence, invalid, unavailable, pending
     measurement_confidence = Column(Float, nullable=True)
     analysis_warnings = Column(JSON, nullable=True)
@@ -215,3 +216,21 @@ class DeletionLog(Base):
     deleted_by = Column(String, nullable=True)
     reason = Column(String, nullable=True)
     deleted_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ClinicalObservation(Base):
+    """Timestamped clinician observation linked to a recording & session (Feature 03)."""
+    __tablename__ = "clinical_observations"
+    id = Column(String, primary_key=True, default=_uuid)
+    session_id = Column(String, ForeignKey("sessions.id"), nullable=False, index=True)
+    recording_id = Column(String, ForeignKey("recordings.id"), nullable=False, index=True)
+    subject_id = Column(String, nullable=False, index=True)
+    timestamp_s = Column(Float, nullable=False)
+    gait_phase = Column(String, nullable=True)
+    leg = Column(String, nullable=True)
+    observation_text = Column(Text, nullable=False)
+    clinician_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    clinician_name = Column(String, nullable=True)
+    is_deleted = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

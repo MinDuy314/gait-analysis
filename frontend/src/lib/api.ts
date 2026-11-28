@@ -2,7 +2,8 @@ import api from '@/lib/api-client'
 import type {
   TokenResponse, User, Subject, Session, Recording,
   Job, Assessment, Report, Paginated, AnalysisRequest, LongitudinalProgress,
-  CameraView, RecordingUploadMetadata, MultiViewAssessment, GaitCycleAnalysisResponse
+  CameraView, RecordingUploadMetadata, MultiViewAssessment, GaitCycleAnalysisResponse,
+  OverlayDataResponse, ClinicalObservation, ClinicalObservationCreate, ClinicalObservationUpdate
 } from '@/types/api'
 
 // ─── Auth ─────────────────────────────────────────────────────────────────
@@ -67,6 +68,9 @@ export const recordingsApi = {
     }).then(r => r.data)
   },
   annotatedVideoUrl: (id: string) => `${process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'}/api/v1/recordings/${id}/annotated-video`,
+  originalVideoUrl: (id: string) => `${process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'}/api/v1/recordings/${id}/original-video`,
+  getOverlayData: (id: string) =>
+    api.get<OverlayDataResponse>(`/api/v1/recordings/${id}/overlay-data`).then(r => r.data),
 }
 
 // ─── Analysis ─────────────────────────────────────────────────────────────
@@ -131,4 +135,22 @@ export const progressApi = {
     api.get(`/api/v1/subjects/${subject_id}/progress`).then(r => r.data),
   longitudinal: (subject_id: string) =>
     api.get<LongitudinalProgress>(`/api/v1/subjects/${subject_id}/longitudinal`).then(r => r.data),
+}
+
+
+// ─── Clinical Observations (Feature 03) ───────────────────────────────────
+export const observationsApi = {
+  list: (recording_id: string) =>
+    api.get<ClinicalObservation[]>(`/api/v1/recordings/${recording_id}/observations`).then(r => r.data),
+  create: (recording_id: string, body: ClinicalObservationCreate) =>
+    api.post<ClinicalObservation>(`/api/v1/recordings/${recording_id}/observations`, body).then(r => r.data),
+  update: (observation_id: string, body: ClinicalObservationUpdate) =>
+    api.patch<ClinicalObservation>(`/api/v1/observations/${observation_id}`, body).then(r => r.data),
+  delete: (observation_id: string) =>
+    api.delete(`/api/v1/observations/${observation_id}`),
+  export: (recording_id: string, format: 'csv' | 'json' = 'csv') =>
+    api.get(`/api/v1/recordings/${recording_id}/observations/export`, {
+      params: { format },
+      responseType: 'blob',
+    }),
 }

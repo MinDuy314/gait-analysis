@@ -1,5 +1,5 @@
 from typing import List, Optional
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 from pydantic_core import PydanticCustomError
 
 # Camera views supported by multi-view assessment (Feature 01).
@@ -109,3 +109,83 @@ class AssessmentUpdateRequest(BaseModel):
 class CompareSessionsRequest(BaseModel):
     session_id_1: str
     session_id_2: str
+
+
+ALLOWED_OBSERVATION_PHASES = {
+    "stance", "swing", "double_support", "initial_contact", "loading_response",
+    "midstance", "terminal_stance", "pre_swing", "initial_swing", "midswing",
+    "terminal_swing", "unspecified",
+}
+ALLOWED_OBSERVATION_LEGS = {"left", "right", "bilateral", "none"}
+
+
+class ClinicalObservationCreate(BaseModel):
+    timestamp_s: float = Field(..., ge=0.0)
+    gait_phase: Optional[str] = None
+    leg: Optional[str] = None
+    observation_text: str = Field(..., min_length=1, max_length=2000)
+
+    @field_validator("gait_phase")
+    @classmethod
+    def _validate_phase(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        val = v.strip().lower()
+        if val not in ALLOWED_OBSERVATION_PHASES:
+            raise ValueError(f"Unsupported gait_phase: {v}")
+        return val
+
+    @field_validator("leg")
+    @classmethod
+    def _validate_leg(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        val = v.strip().lower()
+        if val not in ALLOWED_OBSERVATION_LEGS:
+            raise ValueError(f"Unsupported leg: {v}")
+        return val
+
+    @field_validator("observation_text")
+    @classmethod
+    def _validate_text(cls, v: str) -> str:
+        s = v.strip()
+        if not s:
+            raise ValueError("observation_text cannot be blank")
+        return s
+
+
+class ClinicalObservationUpdate(BaseModel):
+    timestamp_s: Optional[float] = Field(None, ge=0.0)
+    gait_phase: Optional[str] = None
+    leg: Optional[str] = None
+    observation_text: Optional[str] = Field(None, min_length=1, max_length=2000)
+
+    @field_validator("gait_phase")
+    @classmethod
+    def _validate_phase(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        val = v.strip().lower()
+        if val not in ALLOWED_OBSERVATION_PHASES:
+            raise ValueError(f"Unsupported gait_phase: {v}")
+        return val
+
+    @field_validator("leg")
+    @classmethod
+    def _validate_leg(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        val = v.strip().lower()
+        if val not in ALLOWED_OBSERVATION_LEGS:
+            raise ValueError(f"Unsupported leg: {v}")
+        return val
+
+    @field_validator("observation_text")
+    @classmethod
+    def _validate_text(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        s = v.strip()
+        if not s:
+            raise ValueError("observation_text cannot be blank")
+        return s

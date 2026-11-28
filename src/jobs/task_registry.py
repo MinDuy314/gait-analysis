@@ -343,6 +343,18 @@ def run_analysis_pipeline(
                 partial_results=partial_results,
                 poses=poses,
             )
+            if partial_results.get("annotation_status") == "completed":
+                _generate_overlay_json(
+                    db=db,
+                    recording_path=recording_path,
+                    recording_id=recording_id,
+                    poses=poses,
+                    session_id=session_id,
+                    gait_cycle_analysis=gait_cycle_analysis,
+                    camera_view=effective_camera_view,
+                    pose_model=pose_model,
+                    pose_model_version=pose_model_version,
+                )
             if partial_results.get("annotation_status") != "completed":
                 err_msg = partial_results.get("annotation_error") or "Annotated video generation failed"
                 repo.update_status(
@@ -468,3 +480,40 @@ def _annotate_recording(
             annotated_video_path=None,
             annotation_status="failed",
         )
+
+
+def _generate_overlay_json(
+    db,
+    recording_path: str,
+    recording_id: str,
+    poses: Optional[List[Any]] = None,
+    session_id: str = "",
+    gait_cycle_analysis: Any = None,
+    camera_view: str = "side",
+    pose_model: Optional[str] = None,
+    pose_model_version: Optional[str] = None,
+) -> None:
+    """Persist per-frame overlay JSON for the interactive video player (Feature 03)."""
+    try:
+        from src.visualization.overlay_data import build_overlay_payload, save_overlay_data
+        rec_repo = RecordingRepository(db)
+        src_path = Path(recording_path)
+        rec_obj = rec_repo.get(recording_id)
+        overlay_path = src_path.parent / f"overlay_{src_path.stem}.json"
+        payload = build_overlay_payload(
+            recording_id=recording_id,
+            session_id=session_id or (rec_obj.session_id if rec_obj else ""),
+            poses=poses if poses is not None else [],
+            gait_cycle_analysis=gait_cycle_analysis,
+            camera_view=camera_view,
+            fps=getattr(rec_obj, "fps", None),
+            width=getattr(rec_obj, "width", None),
+            height=getattr(rec_obj, "height", None),
+            duration_s=getattr(rec_obj, "duration_seconds", None),
+            pose_model=pose_model,
+            pose_model_version=pose_model_version,
+        )
+        save_overlay_data(payload, overlay_path)
+        rec_repo.update_overlay_data(recording_id, str(overlay_path.resolve()))
+    except Exception as ov_err:
+        logger.warning("Overlay JSON generation failed for recording %s: %s", recording_id, ov_err)
