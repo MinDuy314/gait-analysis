@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.pt binary
+*.task binary
+*.mp4 binary
+*.webm binary
+*.avi binary
+*.mov binary
+*.png binary
+*.jpg binary
+*.db binary
+*.npz binary
