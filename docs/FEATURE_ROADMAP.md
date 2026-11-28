@@ -232,7 +232,7 @@ Include:
 
 **Git branch:** `feature/annotated-gait-video`
 
-**Status:** Not started
+**Status:** Completed (merged to `main`)
 
 ## Objective
 
@@ -339,16 +339,16 @@ Allow exporting:
 
 ## Acceptance Criteria
 
-- [ ] Original recordings remain unchanged.
-- [ ] Skeleton overlays are synchronized with video playback.
-- [ ] Stance and swing indicators update at the correct timestamps.
-- [ ] Gait events seek to the correct video positions.
-- [ ] Timeline and video playback remain synchronized.
-- [ ] Annotation layers can be toggled independently.
-- [ ] Clinicians can add timestamped observations.
-- [ ] Observations persist correctly.
-- [ ] Missing or unreliable pose data does not produce misleading annotations.
-- [ ] Video playback remains functional when annotations are disabled.
+- [x] Original recordings remain unchanged.
+- [x] Skeleton overlays are synchronized with video playback.
+- [x] Stance and swing indicators update at the correct timestamps.
+- [x] Gait events seek to the correct video positions.
+- [x] Timeline and video playback remain synchronized.
+- [x] Annotation layers can be toggled independently.
+- [x] Clinicians can add timestamped observations.
+- [x] Observations persist correctly.
+- [x] Missing or unreliable pose data does not produce misleading annotations.
+- [x] Video playback remains functional when annotations are disabled.
 
 **Dependency:** Features 01 and 02.
 
