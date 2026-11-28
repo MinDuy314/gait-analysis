@@ -360,7 +360,7 @@ Allow exporting:
 
 **Git branch:** `feature/clinical-interpretation`
 
-**Status:** Not started
+**Status:** Completed (merged to `main`)
 
 ## Objective
 
@@ -472,16 +472,16 @@ Include:
 
 ## Acceptance Criteria
 
-- [ ] Raw measurements remain accessible.
-- [ ] Interpretation uses verified measurements only.
-- [ ] Every finding can be traced to its source data.
-- [ ] Reference values have documented sources and applicable populations.
-- [ ] Missing data is not interpreted as normal.
-- [ ] AI cannot invent measurement values.
-- [ ] Clinicians can review and edit findings.
-- [ ] Reports contain all available relevant assessment information.
-- [ ] Assessment reports are saved and retrievable.
-- [ ] Interpretation calculations have unit and boundary tests.
+- [x] Raw measurements remain accessible.
+- [x] Interpretation uses verified measurements only.
+- [x] Every finding can be traced to its source data.
+- [x] Reference values have documented sources and applicable populations.
+- [x] Missing data is not interpreted as normal.
+- [x] AI cannot invent measurement values.
+- [x] Clinicians can review and edit findings.
+- [x] Reports contain all available relevant assessment information.
+- [x] Assessment reports are saved and retrievable.
+- [x] Interpretation calculations have unit and boundary tests.
 
 **Dependency:** Features 01, 02 and 03.
 
