@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import math
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session as DBSession
 
-from src.database.models import AnalysisJob, AssessmentRecord, Recording, Session, Subject
+from src.database.models import AnalysisJob, AssessmentRecord, GaitCycleAnalysisRecord, Recording, Session, Subject
+from src.interpretation.calculation_engine import symmetry_index_pct
 
 # Configurable, evidence-aligned rehabilitation thresholds (never arbitrary clinical diagnoses)
 WALKING_SPEED_MEANINGFUL_CHANGE_MS = 0.05   # >= 0.05 m/s meaningful change
@@ -183,15 +185,94 @@ def _build_metric_summary(
     }
 
 
-def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any]:
+def _classify_lower_is_better(
+    baseline: Optional[float],
+    latest: Optional[float],
+    n_valid: int,
+    threshold: float,
+    label: str,
+    unit: str,
+):
+    if n_valid < 2 or baseline is None or latest is None:
+        return "insufficient_data", f"At least two valid measurements are required to evaluate {label.lower()} change."
+    delta = latest - baseline
+    if abs(delta) < threshold:
+        return "unchanged", f"{label} change ({delta:+.2f} {unit}) is within the ±{threshold:.2f} {unit} stability threshold."
+    if delta <= -threshold:
+        return "improved", f"{label} decreased by {delta:+.2f} {unit} (reduced asymmetry)."
+    return "declined", f"{label} increased by {delta:+.2f} {unit} (increased asymmetry); clinical review recommended."
+
+
+def _classify_range_target(
+    baseline: Optional[float],
+    latest: Optional[float],
+    n_valid: int,
+    low: float,
+    high: float,
+    threshold: float,
+    label: str,
+    unit: str,
+):
+    if n_valid < 2 or baseline is None or latest is None:
+        return "insufficient_data", f"At least two valid measurements are required to evaluate {label.lower()} change."
+    delta = latest - baseline
+    if abs(delta) < threshold:
+        return "unchanged", f"{label} change ({delta:+.2f} {unit}) is within the ±{threshold:.2f} {unit} stability threshold."
+    base_dist = 0.0 if low <= baseline <= high else min(abs(baseline - low), abs(baseline - high))
+    curr_dist = 0.0 if low <= latest <= high else min(abs(latest - low), abs(latest - high))
+    if low <= latest <= high and curr_dist < base_dist:
+        return "improved", f"{label} moved by {delta:+.2f} {unit} into the typical range ({low}–{high} {unit})."
+    if curr_dist > base_dist + threshold:
+        return "declined", f"{label} moved by {delta:+.2f} {unit} away from the typical range ({low}–{high} {unit})."
+    return "unchanged", f"{label} changed by {delta:+.2f} {unit}; interpret in clinical context."
+
+
+def _classify_spatial_or_duration(
+    baseline: Optional[float],
+    latest: Optional[float],
+    n_valid: int,
+    threshold: float,
+    label: str,
+    unit: str,
+):
+    if n_valid < 2 or baseline is None or latest is None:
+        return "insufficient_data", f"At least two valid measurements are required to evaluate {label.lower()} change."
+    delta = latest - baseline
+    if abs(delta) < threshold:
+        return "unchanged", f"{label} change ({delta:+.2f} {unit}) is within the ±{threshold:.2f} {unit} stability threshold."
+    if delta >= threshold:
+        return "improved", f"{label} increased by {delta:+.2f} {unit} (interpret alongside speed and clinical goals)."
+    return "declined", f"{label} decreased by {delta:+.2f} {unit}; clinical review recommended."
+
+
+def _parse_date_bound(val: Optional[str], end_of_day: bool = False) -> Optional[datetime]:
+    if not val:
+        return None
+    try:
+        dt = datetime.fromisoformat(val.strip().replace("Z", "+00:00")).replace(tzinfo=None)
+        if end_of_day and len(val.strip()) <= 10:
+            dt = dt + timedelta(days=1) - timedelta(microseconds=1)
+        return dt
+    except ValueError:
+        return None
+
+
+def build_longitudinal_progress(
+    db: DBSession,
+    subject_id: str,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> Dict[str, Any]:
     """Compute complete chronological rehabilitation timeline, reliability stats, and trends."""
     subj = db.query(Subject).filter(Subject.id == subject_id, Subject.is_deleted == False).first()
-    sessions = (
-        db.query(Session)
-        .filter(Session.subject_id == subject_id, Session.is_deleted == False)
-        .order_by(Session.created_at.asc())
-        .all()
-    )
+    q = db.query(Session).filter(Session.subject_id == subject_id, Session.is_deleted == False)
+    dt_start = _parse_date_bound(start_date, end_of_day=False)
+    dt_end = _parse_date_bound(end_date, end_of_day=True)
+    if dt_start is not None:
+        q = q.filter(Session.created_at >= dt_start)
+    if dt_end is not None:
+        q = q.filter(Session.created_at <= dt_end)
+    sessions = q.order_by(Session.created_at.asc()).all()
 
     timeline: List[Dict[str, Any]] = []
     quality_counts = {"valid": 0, "low_confidence": 0, "invalid": 0, "unavailable": 0, "pending": 0}
@@ -215,9 +296,19 @@ def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any
             .order_by(AssessmentRecord.created_at.desc())
             .first()
         )
+        latest_gca = (
+            db.query(GaitCycleAnalysisRecord)
+            .filter(
+                GaitCycleAnalysisRecord.session_id == sess.id,
+                GaitCycleAnalysisRecord.status == "analysed",
+            )
+            .order_by(GaitCycleAnalysisRecord.updated_at.desc())
+            .first()
+        )
 
         job_status = latest_job.status if latest_job else ("completed" if latest_ass else "no_analysis")
         val_status = recordings[-1].validation_status if recordings else None
+        pose_model = (latest_job.pose_model if latest_job else None) or (latest_ass.pose_model if latest_ass else None)
 
         interps: Dict[str, Dict[str, Any]] = {}
         if latest_ass and latest_ass.assessment_data:
@@ -225,6 +316,11 @@ def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any
                 fname = f.get("feature_name")
                 if fname:
                     interps[fname] = f
+
+        pm_map: Dict[Tuple[str, Optional[str]], Dict[str, Any]] = {}
+        if latest_gca and latest_gca.analysis_data:
+            for m in latest_gca.analysis_data.get("phase_metrics") or []:
+                pm_map[(m.get("name"), m.get("side"))] = m
 
         # Walking speed (from assessment feature first, else explicit positive session.walking_speed_ms)
         ws_val, ws_stat, ws_conf = _extract_feature(interps, ["walking_speed", "walking_speed_ms", "gait_speed"])
@@ -242,6 +338,45 @@ def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any
         clean_cad, cad_rel, cad_reason = _classify_feature_reliability(
             cad_val, cad_stat, cad_conf, job_status, val_status, "Cadence"
         )
+
+        # Additional multi-metric extractions (Feature 05)
+        is_calibrated = (sess.calibration_status or "").lower() == "calibrated"
+        sl_val, sl_stat, sl_conf = _extract_feature(interps, ["step_length", "step_length_m"])
+        if not is_calibrated:
+            sl_val = None
+        clean_sl, sl_rel, sl_reason = _classify_feature_reliability(sl_val, sl_stat, sl_conf, job_status, val_status, "Step length")
+
+        str_val, str_stat, str_conf = _extract_feature(interps, ["stride_length", "stride_length_m"])
+        if not is_calibrated:
+            str_val = None
+        clean_str, str_rel, str_reason = _classify_feature_reliability(str_val, str_stat, str_conf, job_status, val_status, "Stride length")
+
+        l_st = (pm_map.get(("stance_duration_s", "left")) or {}).get("value")
+        r_st = (pm_map.get(("stance_duration_s", "right")) or {}).get("value")
+        si_val = symmetry_index_pct(l_st, r_st)
+        clean_si, si_rel, si_reason = _classify_feature_reliability(si_val, "supported" if si_val is not None else None, 0.8 if si_val is not None else None, job_status, val_status, "Symmetry index")
+
+        l_sp = (pm_map.get(("stance_pct", "left")) or {}).get("value")
+        r_sp = (pm_map.get(("stance_pct", "right")) or {}).get("value")
+        sp_vals = [v for v in (l_sp, r_sp) if v is not None]
+        sp_val = round(sum(sp_vals) / len(sp_vals), 2) if sp_vals else None
+        clean_sp, sp_rel, sp_reason = _classify_feature_reliability(sp_val, "supported" if sp_val is not None else None, 0.8 if sp_val is not None else None, job_status, val_status, "Stance %")
+
+        l_sw = (pm_map.get(("swing_pct", "left")) or {}).get("value")
+        r_sw = (pm_map.get(("swing_pct", "right")) or {}).get("value")
+        sw_vals = [v for v in (l_sw, r_sw) if v is not None]
+        sw_val = round(sum(sw_vals) / len(sw_vals), 2) if sw_vals else None
+        clean_sw, sw_rel, sw_reason = _classify_feature_reliability(sw_val, "supported" if sw_val is not None else None, 0.8 if sw_val is not None else None, job_status, val_status, "Swing %")
+
+        ds_val = (pm_map.get(("double_support_duration_s", None)) or pm_map.get(("double_support_duration_s", "bilateral")) or {}).get("value")
+        clean_ds, ds_rel, ds_reason = _classify_feature_reliability(ds_val, "supported" if ds_val is not None else None, 0.75 if ds_val is not None else None, job_status, val_status, "Double-support time")
+
+        knee_val, knee_stat, knee_conf = _extract_feature(interps, ["left_knee_flexion_extension_rom", "right_knee_flexion_extension_rom", "knee_flexion_rom"])
+        clean_knee, knee_rel, knee_reason = _classify_feature_reliability(knee_val, knee_stat, knee_conf, job_status, val_status, "Knee flexion ROM")
+
+        dur_vals = [float(r.duration_seconds) for r in recordings if getattr(r, "duration_seconds", None) and r.duration_seconds > 0]
+        dur_val = round(sum(dur_vals), 2) if dur_vals else None
+        clean_dur, dur_rel, dur_reason = _classify_feature_reliability(dur_val, "supported" if dur_val is not None else None, 0.9 if dur_val is not None else None, job_status, val_status, "Walking duration")
 
         # Overall session quality status
         statuses = {ws_rel, cad_rel}
@@ -268,6 +403,7 @@ def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any
             "date": sess.created_at.isoformat() if sess.created_at else None,
             "camera_view": sess.camera_view,
             "calibration_status": sess.calibration_status,
+            "pose_model": pose_model,
             "analysis_status": job_status,
             "quality_status": overall_quality,
             "recording_count": len(recordings),
@@ -287,6 +423,14 @@ def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any
                 "confidence": cad_conf,
                 "reason": cad_reason,
             },
+            "step_length": {"value": clean_sl, "unit": "m", "status": sl_rel, "confidence": sl_conf, "reason": sl_reason},
+            "stride_length": {"value": clean_str, "unit": "m", "status": str_rel, "confidence": str_conf, "reason": str_reason},
+            "symmetry_index": {"value": clean_si, "unit": "%", "status": si_rel, "confidence": 0.8 if clean_si is not None else None, "reason": si_reason},
+            "stance_pct": {"value": clean_sp, "unit": "%", "status": sp_rel, "confidence": 0.8 if clean_sp is not None else None, "reason": sp_reason},
+            "swing_pct": {"value": clean_sw, "unit": "%", "status": sw_rel, "confidence": 0.8 if clean_sw is not None else None, "reason": sw_reason},
+            "double_support_time": {"value": clean_ds, "unit": "s", "status": ds_rel, "confidence": 0.75 if clean_ds is not None else None, "reason": ds_reason},
+            "knee_flexion_rom": {"value": clean_knee, "unit": "deg", "status": knee_rel, "confidence": knee_conf, "reason": knee_reason},
+            "walking_duration": {"value": clean_dur, "unit": "s", "status": dur_rel, "confidence": 0.9 if clean_dur is not None else None, "reason": dur_reason},
         })
 
     ws_summary = _build_metric_summary(
@@ -295,6 +439,52 @@ def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any
     cad_summary = _build_metric_summary(
         "cadence", "Cadence", "steps/min", timeline, _classify_cadence_trend
     )
+    metrics_dict = {
+        "walking_speed": ws_summary,
+        "cadence": cad_summary,
+        "step_length": _build_metric_summary("step_length", "Step Length", "m", timeline, lambda b, l, n: _classify_spatial_or_duration(b, l, n, 0.05, "Step length", "m")),
+        "stride_length": _build_metric_summary("stride_length", "Stride Length", "m", timeline, lambda b, l, n: _classify_spatial_or_duration(b, l, n, 0.10, "Stride length", "m")),
+        "symmetry_index": _build_metric_summary("symmetry_index", "Symmetry Index", "%", timeline, lambda b, l, n: _classify_lower_is_better(b, l, n, 2.0, "Symmetry index", "%")),
+        "stance_pct": _build_metric_summary("stance_pct", "Stance Phase %", "%", timeline, lambda b, l, n: _classify_range_target(b, l, n, 58.0, 64.0, 2.0, "Stance %", "%")),
+        "swing_pct": _build_metric_summary("swing_pct", "Swing Phase %", "%", timeline, lambda b, l, n: _classify_range_target(b, l, n, 36.0, 42.0, 2.0, "Swing %", "%")),
+        "double_support_time": _build_metric_summary("double_support_time", "Double Support Time", "s", timeline, lambda b, l, n: _classify_range_target(b, l, n, 0.15, 0.30, 0.03, "Double-support time", "s")),
+        "knee_flexion_rom": _build_metric_summary("knee_flexion_rom", "Knee Flexion ROM", "deg", timeline, lambda b, l, n: _classify_range_target(b, l, n, 55.0, 68.0, 3.0, "Knee flexion ROM", "deg")),
+        "walking_duration": _build_metric_summary("walking_duration", "Walking Duration", "s", timeline, lambda b, l, n: _classify_spatial_or_duration(b, l, n, 5.0, "Walking duration", "s")),
+    }
+
+    progress_observations: Dict[str, List[Dict[str, Any]]] = {
+        "improving": [],
+        "deteriorating": [],
+        "no_meaningful_change": [],
+        "insufficient_data": [],
+    }
+    for m in metrics_dict.values():
+        item = {
+            "metric": m["metric"],
+            "label": m["label"],
+            "unit": m["unit"],
+            "baseline_value": m["baseline_value"],
+            "latest_value": m["latest_value"],
+            "absolute_change": m["absolute_change"],
+            "percentage_change": m["percentage_change"],
+            "trend_explanation": m["trend_explanation"],
+        }
+        if m["trend"] == "improved":
+            progress_observations["improving"].append(item)
+        elif m["trend"] == "declined":
+            progress_observations["deteriorating"].append(item)
+        elif m["trend"] == "unchanged":
+            progress_observations["no_meaningful_change"].append(item)
+        else:
+            progress_observations["insufficient_data"].append(item)
+
+    methodology_changes: List[str] = []
+    pose_models = sorted({p["pose_model"] for p in timeline if p.get("pose_model")})
+    if len(pose_models) > 1:
+        methodology_changes.append(f"Pose estimation model changed across sessions: {', '.join(pose_models)}.")
+    cal_statuses = sorted({p["calibration_status"] for p in timeline if p.get("calibration_status")})
+    if len(cal_statuses) > 1:
+        methodology_changes.append(f"Camera calibration status changed across sessions: {', '.join(cal_statuses)}.")
 
     return {
         "subject_id": subject_id,
@@ -307,5 +497,8 @@ def build_longitudinal_progress(db: DBSession, subject_id: str) -> Dict[str, Any
         "period_end": timeline[-1]["date"] if timeline else None,
         "walking_speed": ws_summary,
         "cadence": cad_summary,
+        "metrics": metrics_dict,
+        "progress_observations": progress_observations,
+        "methodology_changes": methodology_changes,
         "timeline": timeline,
     }

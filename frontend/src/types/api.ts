@@ -301,7 +301,52 @@ export interface LongitudinalProgress {
   period_end: string | null
   walking_speed: MetricSummary
   cadence: MetricSummary
+  metrics?: Record<string, MetricSummary>
+  progress_observations?: {
+    improving: Array<{ metric: string; label: string; unit: string; baseline_value: number | null; latest_value: number | null; absolute_change: number | null; percentage_change: number | null; trend_explanation: string }>
+    deteriorating: Array<{ metric: string; label: string; unit: string; baseline_value: number | null; latest_value: number | null; absolute_change: number | null; percentage_change: number | null; trend_explanation: string }>
+    no_meaningful_change: Array<{ metric: string; label: string; unit: string; baseline_value: number | null; latest_value: number | null; absolute_change: number | null; percentage_change: number | null; trend_explanation: string }>
+    insufficient_data: Array<{ metric: string; label: string; unit: string; baseline_value: number | null; latest_value: number | null; absolute_change: number | null; percentage_change: number | null; trend_explanation: string }>
+  }
+  methodology_changes?: string[]
   timeline: TimelineItem[]
+}
+
+export interface SessionComparisonResponse {
+  subject_id: string
+  session_1: string
+  session_2: string
+  comparability: string
+  comparability_limitations: string[]
+  measurement_changes: Array<{
+    feature_name: string
+    category?: string | null
+    unit: string
+    session_1_value: number
+    session_2_value: number
+    delta: number
+    percent_change: number | null
+  }>
+  gait_phase_comparison?: Array<{
+    metric: string
+    side?: string | null
+    unit: string
+    session_1_value: number
+    session_2_value: number
+    delta: number
+    percent_change: number | null
+  }>
+  clinical_findings_comparison?: Array<{
+    finding_key: string
+    title: string
+    session_1_severity: string
+    session_2_severity: string
+    session_1_review_status?: string | null
+    session_2_review_status?: string | null
+    changed: boolean
+  }>
+  session_1_recordings?: Array<{ id: string; camera_view?: string | null }>
+  session_2_recordings?: Array<{ id: string; camera_view?: string | null }>
 }
 
 export interface Paginated<T> {

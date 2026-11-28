@@ -4,7 +4,7 @@ import type {
   Job, Assessment, Report, Paginated, AnalysisRequest, LongitudinalProgress,
   CameraView, RecordingUploadMetadata, MultiViewAssessment, GaitCycleAnalysisResponse,
   OverlayDataResponse, ClinicalObservation, ClinicalObservationCreate, ClinicalObservationUpdate,
-  SessionInterpretationsResponse, ClinicalFinding, FindingReviewPayload
+  SessionInterpretationsResponse, ClinicalFinding, FindingReviewPayload, SessionComparisonResponse
 } from '@/types/api'
 
 // ─── Auth ─────────────────────────────────────────────────────────────────
@@ -134,8 +134,10 @@ export const reportsApi = {
 export const progressApi = {
   get: (subject_id: string) =>
     api.get(`/api/v1/subjects/${subject_id}/progress`).then(r => r.data),
-  longitudinal: (subject_id: string) =>
-    api.get<LongitudinalProgress>(`/api/v1/subjects/${subject_id}/longitudinal`).then(r => r.data),
+  longitudinal: (subject_id: string, params?: { start_date?: string; end_date?: string }) =>
+    api.get<LongitudinalProgress>(`/api/v1/subjects/${subject_id}/longitudinal`, { params }).then(r => r.data),
+  compareSessions: (subject_id: string, session_id_1: string, session_id_2: string) =>
+    api.post<SessionComparisonResponse>(`/api/v1/subjects/${subject_id}/compare-sessions`, { session_id_1, session_id_2 }).then(r => r.data),
 }
 
 
