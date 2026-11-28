@@ -3,7 +3,8 @@ import type {
   TokenResponse, User, Subject, Session, Recording,
   Job, Assessment, Report, Paginated, AnalysisRequest, LongitudinalProgress,
   CameraView, RecordingUploadMetadata, MultiViewAssessment, GaitCycleAnalysisResponse,
-  OverlayDataResponse, ClinicalObservation, ClinicalObservationCreate, ClinicalObservationUpdate
+  OverlayDataResponse, ClinicalObservation, ClinicalObservationCreate, ClinicalObservationUpdate,
+  SessionInterpretationsResponse, ClinicalFinding, FindingReviewPayload
 } from '@/types/api'
 
 // ─── Auth ─────────────────────────────────────────────────────────────────
@@ -153,4 +154,15 @@ export const observationsApi = {
       params: { format },
       responseType: 'blob',
     }),
+}
+
+
+// ─── Clinical Interpretations (Feature 04) ────────────────────────────────
+export const interpretationsApi = {
+  getForSession: (session_id: string) =>
+    api.get<SessionInterpretationsResponse>(`/api/v1/sessions/${session_id}/interpretations`).then(r => r.data),
+  generate: (session_id: string) =>
+    api.post<SessionInterpretationsResponse>(`/api/v1/sessions/${session_id}/interpretations/generate`).then(r => r.data),
+  review: (finding_id: string, body: FindingReviewPayload) =>
+    api.patch<ClinicalFinding>(`/api/v1/findings/${finding_id}/review`, body).then(r => r.data),
 }

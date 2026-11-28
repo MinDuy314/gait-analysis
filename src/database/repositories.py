@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session as DBSession
 from src.database.models import (
     User, Subject, Session, Recording, AnalysisJob,
     AssessmentRecord, BaselineRecord, ProgressRecord, ReportRecord, DeletionLog,
-    ClinicalObservation,
+    ClinicalObservation, ClinicalFindingRecord,
 )
 
 
@@ -306,3 +306,96 @@ class ClinicalObservationRepository:
         self.db.add(DeletionLog(entity_type="clinical_observation", entity_id=obs.id, deleted_by=deleted_by))
         self.db.commit()
         return True
+
+
+class ClinicalFindingRepository:
+    def __init__(self, db: DBSession):
+        self.db = db
+
+    def list_for_session(self, session_id: str) -> List[ClinicalFindingRecord]:
+        return (
+            self.db.query(ClinicalFindingRecord)
+            .filter(ClinicalFindingRecord.session_id == session_id)
+            .order_by(ClinicalFindingRecord.created_at.asc())
+            .all()
+        )
+
+    def get(self, finding_id: str) -> Optional[ClinicalFindingRecord]:
+        return self.db.query(ClinicalFindingRecord).filter(ClinicalFindingRecord.id == finding_id).first()
+
+    def upsert_system_findings(
+        self,
+        session_id: str,
+        subject_id: str,
+        findings_payloads: List[Dict[str, Any]],
+    ) -> List[ClinicalFindingRecord]:
+        existing = {
+            f.finding_key: f
+            for f in self.list_for_session(session_id)
+        }
+        results: List[ClinicalFindingRecord] = []
+        now = datetime.utcnow()
+        for p in findings_payloads:
+            key = p["finding_key"]
+            rec = existing.get(key)
+            if rec is not None:
+                # Update system-calculated fields while preserving clinician review & audit trail
+                for field in (
+                    "recording_id", "category", "title", "severity_flag",
+                    "measurement_value", "measurement_unit", "measurement_summary",
+                    "reference_range", "reference_source", "applicable_population",
+                    "formula", "gait_phase", "confidence", "data_quality",
+                    "suggested_review_area", "system_interpretation", "provenance",
+                ):
+                    if field in p:
+                        setattr(rec, field, p[field])
+                rec.updated_at = now
+                results.append(rec)
+            else:
+                rec = ClinicalFindingRecord(
+                    id=str(uuid.uuid4()),
+                    session_id=session_id,
+                    subject_id=subject_id,
+                    review_status="pending_review",
+                    review_history=[],
+                    **p,
+                )
+                self.db.add(rec)
+                results.append(rec)
+        self.db.commit()
+        for r in results:
+            self.db.refresh(r)
+        return results
+
+    def apply_review(
+        self,
+        finding: ClinicalFindingRecord,
+        review_status: str,
+        reviewer_id: str,
+        reviewer_name: Optional[str] = None,
+        clinician_interpretation: Optional[str] = None,
+        clinician_notes: Optional[str] = None,
+    ) -> ClinicalFindingRecord:
+        now = datetime.utcnow()
+        history = list(finding.review_history or [])
+        history.append({
+            "action": review_status,
+            "reviewer_id": reviewer_id,
+            "reviewer_name": reviewer_name,
+            "clinician_interpretation": clinician_interpretation,
+            "clinician_notes": clinician_notes,
+            "timestamp": now.isoformat(),
+        })
+        finding.review_status = review_status
+        if clinician_interpretation is not None:
+            finding.clinician_interpretation = clinician_interpretation
+        if clinician_notes is not None:
+            finding.clinician_notes = clinician_notes
+        finding.reviewed_by = reviewer_id
+        finding.reviewed_by_name = reviewer_name
+        finding.reviewed_at = now
+        finding.review_history = history
+        finding.updated_at = now
+        self.db.commit()
+        self.db.refresh(finding)
+        return finding

@@ -11,7 +11,16 @@ from src.api.schemas.api_responses import ReportResponse
 from src.api.schemas.requests import ReportRequest, ReportUpdateRequest
 from src.assessment.assessment_engine import AssessmentEngine
 from src.assessment.assessment_schema import AssessmentContext
-from src.database.models import AssessmentRecord, ReportRecord, Subject, User
+from src.database.models import (
+    AssessmentRecord,
+    ClinicalFindingRecord,
+    ClinicalObservation,
+    GaitCycleAnalysisRecord,
+    ReportRecord,
+    Recording,
+    Subject,
+    User,
+)
 from src.database.repositories import SessionRepository, SubjectRepository
 from src.progress.longitudinal_service import build_longitudinal_progress
 from src.reporting.individual_report import generate_individual_report
@@ -58,6 +67,22 @@ def _build_report_from_record(db: Session, record: ReportRecord, clinician_name:
             recommendations=record.recommendations,
         )
     else:
+        recs = db.query(Recording).filter(
+            Recording.session_id == record.session_id,
+            Recording.is_deleted == False,
+        ).all()
+        views = sorted({r.camera_view for r in recs if r.camera_view})
+        gca = db.query(GaitCycleAnalysisRecord).filter(
+            GaitCycleAnalysisRecord.session_id == record.session_id,
+            GaitCycleAnalysisRecord.status == "analysed",
+        ).first()
+        findings = db.query(ClinicalFindingRecord).filter(
+            ClinicalFindingRecord.session_id == record.session_id,
+        ).all()
+        obs_list = db.query(ClinicalObservation).filter(
+            ClinicalObservation.session_id == record.session_id,
+            ClinicalObservation.is_deleted == False,
+        ).order_by(ClinicalObservation.timestamp_s.asc()).all()
         report = generate_professional_report(
             assessment,
             longitudinal=longitudinal,
@@ -65,6 +90,27 @@ def _build_report_from_record(db: Session, record: ReportRecord, clinician_name:
             clinician_notes=record.clinician_notes,
             rehabilitation_priorities=record.rehabilitation_priorities,
             recommendations=record.recommendations,
+            camera_views=views or None,
+            gait_cycle_summary=(gca.analysis_data if gca else None),
+            clinical_findings=[
+                {
+                    "title": f.title,
+                    "severity_flag": f.severity_flag,
+                    "review_status": f.review_status,
+                    "interpretation": f.clinician_interpretation or f.system_interpretation,
+                }
+                for f in findings
+            ] if findings else None,
+            clinical_observations=[
+                {
+                    "timestamp_s": o.timestamp_s,
+                    "gait_phase": o.gait_phase,
+                    "leg": o.leg,
+                    "observation_text": o.observation_text,
+                    "clinician_name": o.clinician_name,
+                }
+                for o in obs_list
+            ] if obs_list else None,
         )
     report.report_id = record.id
     file_path = renderer.save(report)

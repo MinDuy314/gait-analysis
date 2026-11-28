@@ -189,3 +189,25 @@ class ClinicalObservationUpdate(BaseModel):
         if not s:
             raise ValueError("observation_text cannot be blank")
         return s
+
+
+ALLOWED_FINDING_REVIEW_STATUSES = {
+    "pending_review",
+    "confirmed",
+    "dismissed",
+    "flagged_for_assessment",
+}
+
+
+class FindingReviewRequest(BaseModel):
+    review_status: str
+    clinician_interpretation: Optional[str] = Field(None, max_length=4000)
+    clinician_notes: Optional[str] = Field(None, max_length=4000)
+
+    @field_validator("review_status")
+    @classmethod
+    def _validate_review_status(cls, v: str) -> str:
+        val = (v or "").strip().lower()
+        if val not in ALLOWED_FINDING_REVIEW_STATUSES:
+            raise ValueError(f"Unsupported review_status: {v}")
+        return val

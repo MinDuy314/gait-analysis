@@ -234,3 +234,38 @@ class ClinicalObservation(Base):
     is_deleted = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ClinicalFindingRecord(Base):
+    """Structured clinical interpretation finding with clinician review audit trail (Feature 04)."""
+    __tablename__ = "clinical_findings"
+    id = Column(String, primary_key=True, default=_uuid)
+    session_id = Column(String, ForeignKey("sessions.id"), nullable=False, index=True)
+    subject_id = Column(String, nullable=False, index=True)
+    recording_id = Column(String, ForeignKey("recordings.id"), nullable=True, index=True)
+    finding_key = Column(String, nullable=False, index=True)
+    category = Column(String, nullable=False)
+    title = Column(String, nullable=False)
+    severity_flag = Column(String, nullable=False)  # within_reference | review_recommended | low_confidence | unavailable
+    measurement_value = Column(Float, nullable=True)
+    measurement_unit = Column(String, nullable=True)
+    measurement_summary = Column(Text, nullable=False)
+    reference_range = Column(String, nullable=True)
+    reference_source = Column(String, nullable=True)
+    applicable_population = Column(String, nullable=True)
+    formula = Column(Text, nullable=True)
+    gait_phase = Column(String, nullable=True)
+    confidence = Column(Float, nullable=True)
+    data_quality = Column(String, nullable=False)  # good | low_confidence | unavailable
+    suggested_review_area = Column(Text, nullable=True)
+    system_interpretation = Column(Text, nullable=False)
+    clinician_interpretation = Column(Text, nullable=True)
+    clinician_notes = Column(Text, nullable=True)
+    review_status = Column(String, default="pending_review")  # pending_review | confirmed | dismissed | flagged_for_assessment
+    reviewed_by = Column(String, nullable=True)
+    reviewed_by_name = Column(String, nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    review_history = Column(JSON, nullable=True)
+    provenance = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -28,6 +28,10 @@ def generate_professional_report(
     clinician_notes: Optional[str] = None,
     rehabilitation_priorities: Optional[List[str]] = None,
     recommendations: Optional[str] = None,
+    camera_views: Optional[List[str]] = None,
+    gait_cycle_summary: Optional[Dict[str, Any]] = None,
+    clinical_findings: Optional[List[Dict[str, Any]]] = None,
+    clinical_observations: Optional[List[Dict[str, Any]]] = None,
 ) -> GaitReport:
     ctx = assessment.context
     now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
@@ -194,6 +198,20 @@ def generate_professional_report(
             "recommendations": recommendations or "",
         },
     }
+
+    if camera_views:
+        lines.append(f"\n### Recorded Camera Views\n- Views: {', '.join(camera_views)}")
+    if gait_cycle_summary:
+        counts = gait_cycle_summary.get("counts") or {}
+        lines.append(f"\n### Gait Cycle Analysis Summary\n- Valid cycles: {counts.get('cycles_valid', 0)} (total detected: {counts.get('cycles_total', 0)})")
+    if clinical_findings:
+        lines.append("\n### Structured Clinical Findings")
+        for cf in clinical_findings:
+            lines.append(f"- **{cf.get('title')}** (`{cf.get('review_status')}`, `{cf.get('severity_flag')}`): {cf.get('interpretation')}")
+    if clinical_observations:
+        lines.append("\n### Timestamped Clinician Observations")
+        for obs in clinical_observations:
+            lines.append(f"- `{obs.get('timestamp_s', 0):.2f}s` ({obs.get('gait_phase') or 'unspecified'}, {obs.get('leg') or 'general'}): {obs.get('observation_text')}")
 
     return GaitReport(
         report_type=ReportType.professional,
