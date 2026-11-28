@@ -72,6 +72,7 @@ def init_db(db_url: str = None):
         ("recordings", "is_superseded BOOLEAN DEFAULT 0"),
         ("recordings", "superseded_at DATETIME"),
         ("recordings", "superseded_by_id TEXT"),
+        ("recordings", "overlay_data_path TEXT"),
     ]
     with engine.connect() as conn:
         for tbl_name, col_def in _migrations:

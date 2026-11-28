@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from src.database.database import init_db
-from src.api.routes import subjects, sessions, uploads, analysis, jobs, assessments, reports, progress, gait_cycles
+from src.api.routes import subjects, sessions, uploads, analysis, jobs, assessments, reports, progress, gait_cycles, video_annotations
 from src.api.auth import routes as auth_routes
 from src.api.error_handlers import validation_exception_handler, generic_exception_handler, gait_exception_handler
 from src.api.middleware import RequestTimingMiddleware
@@ -53,6 +53,7 @@ app.include_router(assessments.router)
 app.include_router(reports.router)
 app.include_router(progress.router)
 app.include_router(gait_cycles.router)
+app.include_router(video_annotations.router)
 app.include_router(auth_routes.router)
 
 

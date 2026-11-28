@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Assessment, Session, Recording, FeatureInterpretation, Job } from '@/types/api'
 import GaitCycleAnalysisSection from '@/components/gait/GaitCycleAnalysis'
+import InteractiveGaitVideoPlayer from '@/components/gait/InteractiveGaitVideoPlayer'
 import {
   Video,
   Activity,
@@ -421,9 +422,20 @@ export default function SessionResultsPage({
 
       {/* Main Grid: Video Player + Key Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Col (7 cols): Large Video Player */}
+        {/* Left Col (7 cols): Interactive Gait Video Player */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          {!isJobRunning && !isJobFailed && activeRecordingId ? (
+            <InteractiveGaitVideoPlayer
+              key={activeRecordingId}
+              recordingId={activeRecordingId}
+              annotationStatus={activeRec?.annotation_status}
+              isClinician={isClinician}
+              currentUserId={user?.id}
+              currentUserRole={user?.role}
+              isVi={locale === 'vi'}
+            />
+          ) : (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Video className="w-4 h-4 text-teal-600" />
@@ -576,6 +588,7 @@ export default function SessionResultsPage({
               </button>
             </div>
           </div>
+          )}
 
           {/* Quick Action Buttons */}
           <div className="flex flex-wrap gap-3">

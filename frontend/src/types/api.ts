@@ -403,3 +403,104 @@ export interface GaitCycleAnalysisResponse {
   updated_at?: string | null
   analysis: GaitCycleAnalysisData
 }
+
+
+// ─── Feature 03: Interactive Annotated Video & Observations ─────────────────
+export interface OverlayJointAngles {
+  hip: number | null
+  knee: number | null
+  ankle: number | null
+}
+
+export interface OverlayFrame {
+  frame_index: number
+  timestamp_s: number
+  pose_quality: 'good' | 'low_confidence' | 'missing' | string
+  landmarks: Record<string, [number, number, number]>
+  angles: {
+    left: OverlayJointAngles
+    right: OverlayJointAngles
+  }
+  phases: {
+    left: 'stance' | 'swing' | 'unavailable' | string
+    right: 'stance' | 'swing' | 'unavailable' | string
+    left_subphase: string | null
+    right_subphase: string | null
+  }
+}
+
+export interface OverlayTimeline {
+  status: string
+  events: Array<{
+    event_type: string
+    side: 'left' | 'right'
+    frame_index: number
+    timestamp_s: number
+    confidence: number
+    low_confidence?: boolean
+  }>
+  cycles: Array<{
+    cycle_index: number
+    side: 'left' | 'right'
+    status: string
+    ic_time_s: number
+    to_time_s: number | null
+    next_ic_time_s: number
+    stance_pct: number | null
+    swing_pct: number | null
+  }>
+  phase_metrics: Array<{
+    name: string
+    side?: string | null
+    value: number | null
+    unit: string
+  }>
+  warnings: string[]
+}
+
+export interface OverlayDataResponse {
+  schema_version: string
+  is_estimated: boolean
+  has_frame_poses: boolean
+  recording_id: string
+  session_id: string
+  camera_view: string
+  fps: number | null
+  width: number | null
+  height: number | null
+  duration_s: number | null
+  pose_model?: string | null
+  pose_model_version?: string | null
+  angle_conventions: Record<string, string>
+  frames: OverlayFrame[]
+  timeline: OverlayTimeline
+}
+
+export interface ClinicalObservation {
+  id: string
+  session_id: string
+  recording_id: string
+  subject_id: string
+  timestamp_s: number
+  gait_phase?: string | null
+  leg?: string | null
+  observation_text: string
+  clinician_id: string
+  clinician_name?: string | null
+  created_at: string
+  updated_at?: string | null
+}
+
+export interface ClinicalObservationCreate {
+  timestamp_s: number
+  gait_phase?: string | null
+  leg?: string | null
+  observation_text: string
+}
+
+export interface ClinicalObservationUpdate {
+  timestamp_s?: number
+  gait_phase?: string | null
+  leg?: string | null
+  observation_text?: string
+}

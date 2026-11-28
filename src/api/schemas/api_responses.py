@@ -101,3 +101,21 @@ class ReportResponse(BaseModel):
     generated_at: datetime
     updated_at: Optional[datetime] = None
     model_config = {"from_attributes": True}
+
+
+class ClinicalObservationResponse(BaseModel):
+    id: str
+    session_id: str
+    recording_id: str
+    subject_id: str
+    timestamp_s: float
+    gait_phase: Optional[str] = None
+    leg: Optional[str] = None
+    observation_text: str
+    clinician_id: str
+    clinician_name: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
