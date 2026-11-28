@@ -493,7 +493,7 @@ Include:
 
 **Git branch:** `feature/progress-dashboard`
 
-**Status:** Not started
+**Status:** Completed (merged to `main`)
 
 ## Objective
 
@@ -583,16 +583,16 @@ Do not automatically interpret a numerical increase as improvement. The meaning 
 
 ## Acceptance Criteria
 
-- [ ] Dashboard displays multiple independent metrics.
-- [ ] Historical data is retrieved from actual patient sessions.
-- [ ] Charts update when new assessments are completed.
-- [ ] Clinicians can compare two sessions.
-- [ ] Time filters work correctly.
-- [ ] Missing values are handled properly.
-- [ ] Baseline comparisons are calculated correctly.
-- [ ] No fabricated progress data appears in production.
-- [ ] Dashboard remains usable with a large assessment history.
-- [ ] Existing patient and clinician permissions are preserved.
+- [x] Dashboard displays multiple independent metrics.
+- [x] Historical data is retrieved from actual patient sessions.
+- [x] Charts update when new assessments are completed.
+- [x] Clinicians can compare two sessions.
+- [x] Time filters work correctly.
+- [x] Missing values are handled properly.
+- [x] Baseline comparisons are calculated correctly.
+- [x] No fabricated progress data appears in production.
+- [x] Dashboard remains usable with a large assessment history.
+- [x] Existing patient and clinician permissions are preserved.
 
 **Dependency:** Features 01, 02 and 04.
 
