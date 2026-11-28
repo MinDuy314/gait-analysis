@@ -608,6 +608,16 @@ export default function SessionResultsPage({
               <TrendingUp className="w-4 h-4 text-teal-600" />
               <span>{locale === 'vi' ? 'So sánh với phiên trước' : 'Compare Progress'}</span>
             </Link>
+
+            {isClinician && session && (
+              <Link
+                href={`/exercises?subject_id=${session.subject_id}&session_id=${sessionId}`}
+                className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:border-teal-500 text-slate-700 font-semibold text-xs rounded-xl shadow-xs transition"
+              >
+                <Activity className="w-4 h-4 text-teal-600" />
+                <span>{locale === 'vi' ? 'Gợi ý Bài tập' : 'Exercise Recommendations'}</span>
+              </Link>
+            )}
           </div>
         </div>
 

@@ -613,3 +613,91 @@ export interface SessionInterpretationsResponse {
   findings: ClinicalFinding[]
   grouped: Record<string, ClinicalFinding[]>
 }
+
+
+// ─── Feature 06: Exercise Recommendations & Adherence ─────────────────────
+export interface Exercise {
+  id: string
+  slug: string
+  name: string
+  description: string
+  target_body_area: string
+  rehabilitation_objective: string
+  difficulty_level: 'beginner' | 'intermediate' | 'advanced' | string
+  instructions: string[]
+  demo_video_url?: string | null
+  recommended_reps?: number | null
+  recommended_sets?: number | null
+  recommended_duration_s?: number | null
+  contraindications: string[]
+  relevant_finding_keys: string[]
+}
+
+export interface ExerciseSuggestion {
+  exercise: Exercise
+  matched_finding_id: string
+  matched_finding_key: string
+  matched_finding_title: string
+  rationale: string
+  contraindications: string[]
+  is_suggestion_only: boolean
+}
+
+export interface ExerciseSuggestionsResponse {
+  session_id: string
+  requires_clinical_review: boolean
+  safety_notice: string
+  suggestions: ExerciseSuggestion[]
+}
+
+export interface ExerciseAssignment {
+  id: string
+  subject_id: string
+  session_id?: string | null
+  finding_id?: string | null
+  exercise_id: string
+  exercise?: Exercise | null
+  status: 'active' | 'discontinued' | 'completed' | string
+  sets?: number | null
+  reps?: number | null
+  duration_s?: number | null
+  frequency_per_week: number
+  custom_instructions?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  approved_by: string
+  approved_by_name?: string | null
+  approved_at: string
+  discontinued_at?: string | null
+  discontinued_reason?: string | null
+  completion_counts: {
+    completed: number
+    partially_completed: number
+    missed: number
+  }
+  created_at?: string | null
+}
+
+export interface ExerciseAdherenceResponse {
+  subject_id: string
+  total_assignments: number
+  active_assignments: number
+  completed_count: number
+  partially_completed_count: number
+  missed_count: number
+  completion_rate_pct: number | null
+  pain_alerts_count: number
+  disclaimer: string
+  history: Array<{
+    id: string
+    assignment_id: string
+    exercise_id: string
+    exercise_name?: string | null
+    completion_status: 'completed' | 'partially_completed' | 'missed' | string
+    completed_at?: string | null
+    actual_sets?: number | null
+    actual_reps?: number | null
+    patient_feedback?: string | null
+    pain_or_discomfort: boolean
+  }>
+}

@@ -4,7 +4,8 @@ import type {
   Job, Assessment, Report, Paginated, AnalysisRequest, LongitudinalProgress,
   CameraView, RecordingUploadMetadata, MultiViewAssessment, GaitCycleAnalysisResponse,
   OverlayDataResponse, ClinicalObservation, ClinicalObservationCreate, ClinicalObservationUpdate,
-  SessionInterpretationsResponse, ClinicalFinding, FindingReviewPayload, SessionComparisonResponse
+  SessionInterpretationsResponse, ClinicalFinding, FindingReviewPayload, SessionComparisonResponse,
+  Exercise, ExerciseSuggestionsResponse, ExerciseAssignment, ExerciseAdherenceResponse
 } from '@/types/api'
 
 // ─── Auth ─────────────────────────────────────────────────────────────────
@@ -167,4 +168,44 @@ export const interpretationsApi = {
     api.post<SessionInterpretationsResponse>(`/api/v1/sessions/${session_id}/interpretations/generate`).then(r => r.data),
   review: (finding_id: string, body: FindingReviewPayload) =>
     api.patch<ClinicalFinding>(`/api/v1/findings/${finding_id}/review`, body).then(r => r.data),
+}
+
+
+// ─── Exercises & Adherence (Feature 06) ───────────────────────────────────
+export const exercisesApi = {
+  list: (params?: { target_body_area?: string; difficulty_level?: string }) =>
+    api.get<Exercise[]>('/api/v1/exercises', { params }).then(r => r.data),
+  suggestionsForSession: (session_id: string) =>
+    api.get<ExerciseSuggestionsResponse>(`/api/v1/sessions/${session_id}/exercise-suggestions`).then(r => r.data),
+  listAssignments: (subject_id: string) =>
+    api.get<ExerciseAssignment[]>(`/api/v1/subjects/${subject_id}/exercise-assignments`).then(r => r.data),
+  createAssignment: (subject_id: string, body: {
+    exercise_id: string
+    session_id?: string
+    finding_id?: string
+    sets?: number
+    reps?: number
+    duration_s?: number
+    frequency_per_week?: number
+    custom_instructions?: string
+    start_date?: string
+    end_date?: string
+  }) => api.post<ExerciseAssignment>(`/api/v1/subjects/${subject_id}/exercise-assignments`, body).then(r => r.data),
+  updateAssignment: (assignment_id: string, body: {
+    status?: string
+    sets?: number
+    reps?: number
+    frequency_per_week?: number
+    custom_instructions?: string
+    discontinued_reason?: string
+  }) => api.patch<ExerciseAssignment>(`/api/v1/exercise-assignments/${assignment_id}`, body).then(r => r.data),
+  logCompletion: (assignment_id: string, body: {
+    completion_status: 'completed' | 'partially_completed' | 'missed'
+    actual_sets?: number
+    actual_reps?: number
+    patient_feedback?: string
+    pain_or_discomfort?: boolean
+  }) => api.post(`/api/v1/exercise-assignments/${assignment_id}/completions`, body).then(r => r.data),
+  getAdherence: (subject_id: string) =>
+    api.get<ExerciseAdherenceResponse>(`/api/v1/subjects/${subject_id}/exercise-adherence`).then(r => r.data),
 }

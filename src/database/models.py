@@ -269,3 +269,67 @@ class ClinicalFindingRecord(Base):
     provenance = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class Exercise(Base):
+    """Structured rehabilitation exercise in the library (Feature 06)."""
+    __tablename__ = "exercises"
+    id = Column(String, primary_key=True, default=_uuid)
+    slug = Column(String, unique=True, nullable=False, index=True)
+    name = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
+    target_body_area = Column(String, nullable=False)
+    rehabilitation_objective = Column(Text, nullable=False)
+    difficulty_level = Column(String, default="beginner")  # beginner | intermediate | advanced
+    instructions = Column(JSON, nullable=False)
+    demo_video_url = Column(String, nullable=True)
+    recommended_reps = Column(Integer, nullable=True)
+    recommended_sets = Column(Integer, nullable=True)
+    recommended_duration_s = Column(Integer, nullable=True)
+    contraindications = Column(JSON, nullable=True)
+    relevant_finding_keys = Column(JSON, nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ExerciseAssignment(Base):
+    """Clinician-approved exercise assignment for a patient (Feature 06)."""
+    __tablename__ = "exercise_assignments"
+    id = Column(String, primary_key=True, default=_uuid)
+    subject_id = Column(String, ForeignKey("subjects.id"), nullable=False, index=True)
+    session_id = Column(String, ForeignKey("sessions.id"), nullable=True, index=True)
+    finding_id = Column(String, ForeignKey("clinical_findings.id"), nullable=True)
+    exercise_id = Column(String, ForeignKey("exercises.id"), nullable=False, index=True)
+    status = Column(String, default="active")  # active | discontinued | completed
+    sets = Column(Integer, nullable=True)
+    reps = Column(Integer, nullable=True)
+    duration_s = Column(Integer, nullable=True)
+    frequency_per_week = Column(Integer, default=3)
+    custom_instructions = Column(Text, nullable=True)
+    start_date = Column(String, nullable=True)
+    end_date = Column(String, nullable=True)
+    approved_by = Column(String, ForeignKey("users.id"), nullable=False)
+    approved_by_name = Column(String, nullable=True)
+    approved_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    discontinued_at = Column(DateTime, nullable=True)
+    discontinued_reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ExerciseCompletion(Base):
+    """Patient adherence / completion log (Feature 06)."""
+    __tablename__ = "exercise_completions"
+    id = Column(String, primary_key=True, default=_uuid)
+    assignment_id = Column(String, ForeignKey("exercise_assignments.id"), nullable=False, index=True)
+    exercise_id = Column(String, ForeignKey("exercises.id"), nullable=False, index=True)
+    subject_id = Column(String, ForeignKey("subjects.id"), nullable=False, index=True)
+    completion_status = Column(String, nullable=False)  # completed | partially_completed | missed
+    completed_at = Column(DateTime, default=datetime.utcnow)
+    actual_sets = Column(Integer, nullable=True)
+    actual_reps = Column(Integer, nullable=True)
+    patient_feedback = Column(Text, nullable=True)
+    pain_or_discomfort = Column(Boolean, default=False)
+    recorded_by = Column(String, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

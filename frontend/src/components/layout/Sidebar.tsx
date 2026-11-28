@@ -43,6 +43,11 @@ export function Sidebar() {
       href: '/reports',
       icon: FileText,
     },
+    {
+      label: locale === 'vi' ? 'Bài tập' : 'Exercises',
+      href: '/exercises',
+      icon: Activity,
+    },
   ]
 
   if (user?.role === 'administrator' || user?.role === 'professional') {
