@@ -1,5 +1,5 @@
-from typing import Any, Generic, List, Optional, TypeVar
-from pydantic import BaseModel
+from typing import Any, Dict, Generic, List, Optional, TypeVar
+from pydantic import BaseModel, ConfigDict
 from datetime import datetime
 
 T = TypeVar("T")
@@ -119,3 +119,38 @@ class ClinicalObservationResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ClinicalFindingResponse(BaseModel):
+    id: str
+    session_id: str
+    subject_id: str
+    recording_id: Optional[str] = None
+    finding_key: str
+    category: str
+    title: str
+    severity_flag: str
+    measurement_value: Optional[float] = None
+    measurement_unit: Optional[str] = None
+    measurement_summary: str
+    reference_range: Optional[str] = None
+    reference_source: Optional[str] = None
+    applicable_population: Optional[str] = None
+    formula: Optional[str] = None
+    gait_phase: Optional[str] = None
+    confidence: Optional[float] = None
+    data_quality: str
+    suggested_review_area: Optional[str] = None
+    system_interpretation: str
+    clinician_interpretation: Optional[str] = None
+    clinician_notes: Optional[str] = None
+    review_status: str
+    reviewed_by: Optional[str] = None
+    reviewed_by_name: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+    review_history: Optional[List[Dict[str, Any]]] = None
+    provenance: Optional[Dict[str, Any]] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)

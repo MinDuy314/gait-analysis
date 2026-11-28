@@ -504,3 +504,67 @@ export interface ClinicalObservationUpdate {
   leg?: string | null
   observation_text?: string
 }
+
+
+// ─── Feature 04: Clinical Interpretation Engine ───────────────────────────
+export interface ClinicalFinding {
+  id: string
+  session_id: string
+  subject_id: string
+  recording_id?: string | null
+  finding_key: string
+  category: string
+  title: string
+  severity_flag: 'within_reference' | 'review_recommended' | 'low_confidence' | 'unavailable' | string
+  measurement_value?: number | null
+  measurement_unit?: string | null
+  measurement_summary: string
+  reference_range?: string | null
+  reference_source?: string | null
+  applicable_population?: string | null
+  formula?: string | null
+  gait_phase?: string | null
+  confidence?: number | null
+  data_quality: 'good' | 'low_confidence' | 'unavailable' | string
+  suggested_review_area?: string | null
+  system_interpretation: string
+  clinician_interpretation?: string | null
+  clinician_notes?: string | null
+  review_status: 'pending_review' | 'confirmed' | 'dismissed' | 'flagged_for_assessment' | string
+  reviewed_by?: string | null
+  reviewed_by_name?: string | null
+  reviewed_at?: string | null
+  review_history?: Array<{
+    action: string
+    reviewer_id: string
+    reviewer_name?: string | null
+    clinician_interpretation?: string | null
+    clinician_notes?: string | null
+    timestamp: string
+  }> | null
+  provenance?: Record<string, unknown> | null
+  created_at: string
+  updated_at?: string | null
+}
+
+export interface FindingReviewPayload {
+  review_status: 'pending_review' | 'confirmed' | 'dismissed' | 'flagged_for_assessment'
+  clinician_interpretation?: string | null
+  clinician_notes?: string | null
+}
+
+export interface SessionInterpretationsResponse {
+  session_id: string
+  engine_version: string
+  summary: {
+    total: number
+    confirmed: number
+    pending_review: number
+    dismissed: number
+    flagged_for_assessment: number
+    review_recommended: number
+    unavailable: number
+  }
+  findings: ClinicalFinding[]
+  grouped: Record<string, ClinicalFinding[]>
+}
