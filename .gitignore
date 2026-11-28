@@ -84,5 +84,11 @@ frontend/out/
 frontend/.env.local
 !frontend/.env.local.example
 
+# Validation video clips and pose caches (keep scripts and markdown reports)
+validation_clips/**/*.mp4
+validation_clips/**/*.mov
+validation_clips/**/*.avi
+validation_clips/validation_output/pose_cache/
+
 # MediaPipe pose model (download: see src/pose_estimation/mediapipe_estimator.py)
 models/mediapipe/*.task

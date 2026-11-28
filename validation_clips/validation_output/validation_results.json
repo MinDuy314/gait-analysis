@@ -1,0 +1,799 @@
+{
+  "tolerance_ms": 100.0,
+  "summary": {
+    "yolo": {
+      "clips": 2,
+      "valid_cycles": 18,
+      "by_event": {
+        "initial_contact": {
+          "tp": 31,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "n_matched": 31,
+          "bias_ms": -7.7,
+          "mae_ms": 15.5,
+          "sd_ms": 24.0,
+          "loa_ms": [
+            -54.7,
+            39.3
+          ]
+        },
+        "toe_off": {
+          "tp": 32,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "n_matched": 32,
+          "bias_ms": 0.0,
+          "mae_ms": 0.0,
+          "sd_ms": 0.0,
+          "loa_ms": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "stance_pct_mean_diff": 0.76,
+      "stance_pct_mae": 0.76,
+      "stance_pct_n": 3
+    },
+    "mediapipe": {
+      "clips": 2,
+      "valid_cycles": 17,
+      "by_event": {
+        "initial_contact": {
+          "tp": 21,
+          "fp": 9,
+          "fn": 10,
+          "precision": 0.7,
+          "recall": 0.677,
+          "n_matched": 21,
+          "bias_ms": 22.9,
+          "mae_ms": 30.6,
+          "sd_ms": 29.9,
+          "loa_ms": [
+            -35.7,
+            81.5
+          ]
+        },
+        "toe_off": {
+          "tp": 16,
+          "fp": 17,
+          "fn": 16,
+          "precision": 0.485,
+          "recall": 0.5,
+          "n_matched": 16,
+          "bias_ms": -12.5,
+          "mae_ms": 52.5,
+          "sd_ms": 59.7,
+          "loa_ms": [
+            -129.5,
+            104.5
+          ]
+        }
+      },
+      "stance_pct_mean_diff": -2.07,
+      "stance_pct_mae": 2.67,
+      "stance_pct_n": 2
+    }
+  },
+  "inter_rater": [
+    {
+      "clip": "walk_overground_side",
+      "annotators": "DrB vs DrA",
+      "rows": [
+        {
+          "side": "left",
+          "event_type": "initial_contact",
+          "n_reference": 4,
+          "n_detected": 4,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": 10.4,
+          "mae_ms": 10.43,
+          "sd_ms": 20.85,
+          "errors_ms": [
+            0.0,
+            0.0,
+            0.0,
+            41.7
+          ]
+        },
+        {
+          "side": "left",
+          "event_type": "toe_off",
+          "n_reference": 4,
+          "n_detected": 4,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": 0.0,
+          "mae_ms": 0.0,
+          "sd_ms": 0.0,
+          "errors_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "side": "right",
+          "event_type": "initial_contact",
+          "n_reference": 2,
+          "n_detected": 2,
+          "true_positives": 2,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": 0.0,
+          "mae_ms": 0.0,
+          "sd_ms": 0.0,
+          "errors_ms": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "side": "right",
+          "event_type": "toe_off",
+          "n_reference": 2,
+          "n_detected": 2,
+          "true_positives": 2,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": 20.9,
+          "mae_ms": 20.85,
+          "sd_ms": 29.49,
+          "errors_ms": [
+            41.7,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "clip": "walk_treadmill_side",
+      "annotators": "DrB vs DrA",
+      "rows": [
+        {
+          "side": "left",
+          "event_type": "initial_contact",
+          "n_reference": 12,
+          "n_detected": 12,
+          "true_positives": 12,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": 26.7,
+          "mae_ms": 40.0,
+          "sd_ms": 31.14,
+          "errors_ms": [
+            40.0,
+            40.0,
+            40.0,
+            40.0,
+            40.0,
+            -40.0,
+            -40.0,
+            40.0,
+            40.0,
+            40.0,
+            40.0,
+            40.0
+          ]
+        },
+        {
+          "side": "left",
+          "event_type": "toe_off",
+          "n_reference": 13,
+          "n_detected": 13,
+          "true_positives": 13,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": 3.1,
+          "mae_ms": 40.0,
+          "sd_ms": 41.51,
+          "errors_ms": [
+            -40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            40.0,
+            40.0,
+            40.0,
+            40.0,
+            40.0,
+            40.0,
+            -40.0,
+            40.0
+          ]
+        },
+        {
+          "side": "right",
+          "event_type": "initial_contact",
+          "n_reference": 13,
+          "n_detected": 13,
+          "true_positives": 13,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": -15.4,
+          "mae_ms": 40.0,
+          "sd_ms": 38.43,
+          "errors_ms": [
+            40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            -40.0,
+            40.0,
+            -40.0,
+            40.0,
+            40.0
+          ]
+        },
+        {
+          "side": "right",
+          "event_type": "toe_off",
+          "n_reference": 13,
+          "n_detected": 13,
+          "true_positives": 13,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "bias_ms": 9.2,
+          "mae_ms": 40.0,
+          "sd_ms": 40.51,
+          "errors_ms": [
+            40.0,
+            -40.0,
+            40.0,
+            -40.0,
+            -40.0,
+            40.0,
+            40.0,
+            40.0,
+            -40.0,
+            40.0,
+            40.0,
+            -40.0,
+            40.0
+          ]
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "clip": "walk_overground_side",
+      "model": "yolo",
+      "annotator": "DrA",
+      "evaluation": {
+        "status": "analysed",
+        "valid_cycles": 1,
+        "landmarks": {
+          "left_initial_contact": "left_ankle (heel proxy)",
+          "left_toe_off": "left_ankle (toe proxy)",
+          "right_initial_contact": "right_ankle (heel proxy)",
+          "right_toe_off": "right_ankle (toe proxy)"
+        },
+        "events": [
+          {
+            "side": "left",
+            "event_type": "initial_contact",
+            "n_reference": 4,
+            "n_detected": 4,
+            "true_positives": 4,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": 0.0,
+            "mae_ms": 0.0,
+            "sd_ms": 0.0,
+            "errors_ms": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "side": "left",
+            "event_type": "toe_off",
+            "n_reference": 4,
+            "n_detected": 4,
+            "true_positives": 4,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": 0.0,
+            "mae_ms": 0.0,
+            "sd_ms": 0.0,
+            "errors_ms": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "side": "right",
+            "event_type": "initial_contact",
+            "n_reference": 2,
+            "n_detected": 2,
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": 0.0,
+            "mae_ms": 0.0,
+            "sd_ms": 0.0,
+            "errors_ms": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "side": "right",
+            "event_type": "toe_off",
+            "n_reference": 2,
+            "n_detected": 2,
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": 0.0,
+            "mae_ms": 0.0,
+            "sd_ms": 0.0,
+            "errors_ms": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "stance_pct": {
+          "left": {
+            "reference": 59.65,
+            "detected": 59.65,
+            "difference": 0.0
+          },
+          "right": {
+            "reference": null,
+            "detected": null,
+            "difference": null
+          }
+        },
+        "warnings": [
+          "Little forward progression; walking direction inferred from head orientation.",
+          "Heel/toe not tracked by the pose model; ankle used as proxy. Event timing is less precise and confidence is reduced."
+        ]
+      }
+    },
+    {
+      "clip": "walk_overground_side",
+      "model": "mediapipe",
+      "annotator": "DrA",
+      "evaluation": {
+        "status": "insufficient_data",
+        "valid_cycles": 0,
+        "landmarks": {
+          "left_initial_contact": "left_heel",
+          "left_toe_off": "left_foot_index",
+          "right_initial_contact": "right_heel",
+          "right_toe_off": "right_foot_index"
+        },
+        "events": [
+          {
+            "side": "left",
+            "event_type": "initial_contact",
+            "n_reference": 4,
+            "n_detected": 2,
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 2,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.667,
+            "bias_ms": 20.9,
+            "mae_ms": 20.85,
+            "sd_ms": 29.49,
+            "errors_ms": [
+              0.0,
+              41.7
+            ]
+          },
+          {
+            "side": "left",
+            "event_type": "toe_off",
+            "n_reference": 4,
+            "n_detected": 2,
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 4,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "bias_ms": null,
+            "mae_ms": null,
+            "sd_ms": null,
+            "errors_ms": []
+          },
+          {
+            "side": "right",
+            "event_type": "initial_contact",
+            "n_reference": 2,
+            "n_detected": 2,
+            "true_positives": 1,
+            "false_positives": 1,
+            "false_negatives": 1,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5,
+            "bias_ms": 0.0,
+            "mae_ms": 0.0,
+            "sd_ms": 0.0,
+            "errors_ms": [
+              0.0
+            ]
+          },
+          {
+            "side": "right",
+            "event_type": "toe_off",
+            "n_reference": 2,
+            "n_detected": 2,
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 2,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "bias_ms": null,
+            "mae_ms": null,
+            "sd_ms": null,
+            "errors_ms": []
+          }
+        ],
+        "stance_pct": {
+          "left": {
+            "reference": 59.65,
+            "detected": null,
+            "difference": null
+          },
+          "right": {
+            "reference": null,
+            "detected": null,
+            "difference": null
+          }
+        },
+        "warnings": [
+          "Little forward progression; walking direction inferred from head orientation.",
+          "No valid gait cycles; aggregate phase metrics are unavailable."
+        ]
+      }
+    },
+    {
+      "clip": "walk_treadmill_side",
+      "model": "yolo",
+      "annotator": "DrA",
+      "evaluation": {
+        "status": "analysed",
+        "valid_cycles": 17,
+        "landmarks": {
+          "left_initial_contact": "left_ankle (heel proxy)",
+          "left_toe_off": "left_ankle (toe proxy)",
+          "right_initial_contact": "right_ankle (heel proxy)",
+          "right_toe_off": "right_ankle (toe proxy)"
+        },
+        "events": [
+          {
+            "side": "left",
+            "event_type": "initial_contact",
+            "n_reference": 12,
+            "n_detected": 12,
+            "true_positives": 12,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": -6.7,
+            "mae_ms": 20.0,
+            "sd_ms": 28.71,
+            "errors_ms": [
+              -40.0,
+              -40.0,
+              40.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -40.0,
+              -40.0,
+              40.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "side": "left",
+            "event_type": "toe_off",
+            "n_reference": 13,
+            "n_detected": 13,
+            "true_positives": 13,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": 0.0,
+            "mae_ms": 0.0,
+            "sd_ms": 0.0,
+            "errors_ms": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "side": "right",
+            "event_type": "initial_contact",
+            "n_reference": 13,
+            "n_detected": 13,
+            "true_positives": 13,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": -12.3,
+            "mae_ms": 18.46,
+            "sd_ms": 25.22,
+            "errors_ms": [
+              0.0,
+              -40.0,
+              -40.0,
+              0.0,
+              40.0,
+              0.0,
+              -40.0,
+              0.0,
+              0.0,
+              -40.0,
+              0.0,
+              0.0,
+              -40.0
+            ]
+          },
+          {
+            "side": "right",
+            "event_type": "toe_off",
+            "n_reference": 13,
+            "n_detected": 13,
+            "true_positives": 13,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": 0.0,
+            "mae_ms": 0.0,
+            "sd_ms": 0.0,
+            "errors_ms": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "stance_pct": {
+          "left": {
+            "reference": 53.72,
+            "detected": 54.834,
+            "difference": 1.11
+          },
+          "right": {
+            "reference": 57.46,
+            "detected": 58.63,
+            "difference": 1.17
+          }
+        },
+        "warnings": [
+          "Little forward progression; walking direction inferred from head orientation.",
+          "Heel/toe not tracked by the pose model; ankle used as proxy. Event timing is less precise and confidence is reduced."
+        ]
+      }
+    },
+    {
+      "clip": "walk_treadmill_side",
+      "model": "mediapipe",
+      "annotator": "DrA",
+      "evaluation": {
+        "status": "analysed",
+        "valid_cycles": 17,
+        "landmarks": {
+          "left_initial_contact": "left_heel",
+          "left_toe_off": "left_foot_index",
+          "right_initial_contact": "right_heel",
+          "right_toe_off": "right_foot_index"
+        },
+        "events": [
+          {
+            "side": "left",
+            "event_type": "initial_contact",
+            "n_reference": 12,
+            "n_detected": 13,
+            "true_positives": 5,
+            "false_positives": 8,
+            "false_negatives": 7,
+            "precision": 0.385,
+            "recall": 0.417,
+            "f1": 0.4,
+            "bias_ms": 24.0,
+            "mae_ms": 24.0,
+            "sd_ms": 35.78,
+            "errors_ms": [
+              80.0,
+              0.0,
+              0.0,
+              40.0,
+              0.0
+            ]
+          },
+          {
+            "side": "left",
+            "event_type": "toe_off",
+            "n_reference": 13,
+            "n_detected": 15,
+            "true_positives": 11,
+            "false_positives": 4,
+            "false_negatives": 2,
+            "precision": 0.733,
+            "recall": 0.846,
+            "f1": 0.786,
+            "bias_ms": -7.3,
+            "mae_ms": 50.91,
+            "sd_ms": 58.84,
+            "errors_ms": [
+              40.0,
+              -40.0,
+              -40.0,
+              -80.0,
+              40.0,
+              -40.0,
+              0.0,
+              80.0,
+              80.0,
+              -40.0,
+              -80.0
+            ]
+          },
+          {
+            "side": "right",
+            "event_type": "initial_contact",
+            "n_reference": 13,
+            "n_detected": 13,
+            "true_positives": 13,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "bias_ms": 24.6,
+            "mae_ms": 36.92,
+            "sd_ms": 30.72,
+            "errors_ms": [
+              -40.0,
+              40.0,
+              40.0,
+              0.0,
+              -40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0
+            ]
+          },
+          {
+            "side": "right",
+            "event_type": "toe_off",
+            "n_reference": 13,
+            "n_detected": 14,
+            "true_positives": 5,
+            "false_positives": 9,
+            "false_negatives": 8,
+            "precision": 0.357,
+            "recall": 0.385,
+            "f1": 0.37,
+            "bias_ms": -24.0,
+            "mae_ms": 56.0,
+            "sd_ms": 66.93,
+            "errors_ms": [
+              0.0,
+              -40.0,
+              -80.0,
+              -80.0,
+              80.0
+            ]
+          }
+        ],
+        "stance_pct": {
+          "left": {
+            "reference": 53.72,
+            "detected": 48.982,
+            "difference": -4.74
+          },
+          "right": {
+            "reference": 57.46,
+            "detected": 58.06,
+            "difference": 0.6
+          }
+        },
+        "warnings": [
+          "Little forward progression; walking direction inferred from head orientation."
+        ]
+      }
+    }
+  ]
+}

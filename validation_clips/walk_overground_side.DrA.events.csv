@@ -1,0 +1,13 @@
+clip,side,event_type,frame_index,timestamp_s,annotator,note
+walk_overground_side,right,toe_off,51,2.1250,DrA,toe off
+walk_overground_side,left,toe_off,64,2.6667,DrA,toe off
+walk_overground_side,left,initial_contact,73,3.0417,DrA,initial contact
+walk_overground_side,right,initial_contact,73,3.0417,DrA,initial contact
+walk_overground_side,left,toe_off,107,4.4583,DrA,toe off
+walk_overground_side,left,initial_contact,130,5.4167,DrA,initial contact
+walk_overground_side,left,toe_off,136,5.6667,DrA,toe off
+walk_overground_side,left,initial_contact,151,6.2917,DrA,initial contact
+walk_overground_side,right,toe_off,176,7.3333,DrA,toe off
+walk_overground_side,left,toe_off,191,7.9583,DrA,toe off
+walk_overground_side,left,initial_contact,198,8.2500,DrA,initial contact
+walk_overground_side,right,initial_contact,200,8.3333,DrA,initial contact
