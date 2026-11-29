@@ -4,7 +4,8 @@ import React, { useEffect, useState, use } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { assessmentsApi, recordingsApi, sessionsApi, jobsApi } from '@/lib/api'
-import api from '@/lib/api-client'
+import api, { getApiErrorMessage } from '@/lib/api-client'
+import axios from 'axios'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Assessment, Session, Recording, FeatureInterpretation, Job } from '@/types/api'
@@ -24,8 +25,6 @@ import {
   ChevronDown,
   ChevronUp,
   ShieldAlert,
-  Info,
-  Maximize2,
   RotateCcw
 } from 'lucide-react'
 
@@ -118,8 +117,8 @@ export default function SessionResultsPage({
     try {
       const refreshed = await jobsApi.retry(job.id)
       setJob(refreshed)
-    } catch (err: any) {
-      alert(err.response?.data?.detail || t('common.error'))
+    } catch (err: unknown) {
+      alert(getApiErrorMessage(err, t('common.error')))
     } finally {
       setIsRetryingJob(false)
     }
@@ -211,18 +210,26 @@ export default function SessionResultsPage({
     let currentBlobUrl: string | null = null
 
     if (!activeRecordingId || activeRec?.annotation_status !== 'completed') {
-      setVideoBlobUrl(null)
-      setVideoLoading(false)
-      if (activeRec?.annotation_status === 'failed') {
-        setVideoError(locale === 'vi' ? 'Quá trình tạo video chú thích đã thất bại.' : 'Annotated video generation failed.')
-      } else {
-        setVideoError(null)
-      }
+      queueMicrotask(() => {
+        if (!isCancelled) {
+          setVideoBlobUrl(null)
+          setVideoLoading(false)
+          if (activeRec?.annotation_status === 'failed') {
+            setVideoError(locale === 'vi' ? 'Quá trình tạo video chú thích đã thất bại.' : 'Annotated video generation failed.')
+          } else {
+            setVideoError(null)
+          }
+        }
+      })
       return
     }
 
-    setVideoLoading(true)
-    setVideoError(null)
+    queueMicrotask(() => {
+      if (!isCancelled) {
+        setVideoLoading(true)
+        setVideoError(null)
+      }
+    })
 
     api
       .get(`/api/v1/recordings/${activeRecordingId}/annotated-video`, {
@@ -290,14 +297,16 @@ export default function SessionResultsPage({
       if (shouldRevoke && downloadUrl) {
         window.URL.revokeObjectURL(downloadUrl)
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       let detail = locale === 'vi' ? 'Không thể tải video MP4.' : 'Failed to download MP4 video.'
-      if (err.response?.data instanceof Blob) {
+      if (axios.isAxiosError(err) && err.response?.data instanceof Blob) {
         try {
           const text = await err.response.data.text()
           const parsed = JSON.parse(text)
-          if (parsed?.detail) detail = parsed.detail
+          if (parsed?.detail) detail = String(parsed.detail)
         } catch {}
+      } else {
+        detail = getApiErrorMessage(err, detail)
       }
       setVideoError(detail)
     }

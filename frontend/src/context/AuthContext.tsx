@@ -20,29 +20,40 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(null)
-  const [organization, setOrganizationState] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [token, setToken] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    return localStorage.getItem('access_token')
+  })
+  const [user, setUser] = useState<User | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      const savedUser = localStorage.getItem('user_data')
+      return savedUser ? JSON.parse(savedUser) : null
+    } catch {
+      return null
+    }
+  })
+  const [organization, setOrganizationState] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    return localStorage.getItem('active_org')
+  })
+  const [isLoading] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
-    const savedToken = localStorage.getItem('access_token')
-    const savedUser = localStorage.getItem('user_data')
-    const savedOrg = localStorage.getItem('active_org')
-
-    if (savedToken && savedUser) {
-      try {
-        setToken(savedToken)
-        setUser(JSON.parse(savedUser))
-        setOrganizationState(savedOrg || null)
-      } catch {
-        localStorage.removeItem('access_token')
-        localStorage.removeItem('user_data')
-        localStorage.removeItem('active_org')
+    // Validate storage integrity in background
+    if (typeof window !== 'undefined') {
+      const savedToken = localStorage.getItem('access_token')
+      const savedUser = localStorage.getItem('user_data')
+      if (savedToken && !savedUser) {
+        queueMicrotask(() => {
+          localStorage.removeItem('access_token')
+          setToken(null)
+          setUser(null)
+          setOrganizationState(null)
+        })
       }
     }
-    setIsLoading(false)
   }, [])
 
   const setOrganization = (org: string | null) => {

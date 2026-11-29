@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
+import axios from 'axios'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import { getApiErrorMessage } from '@/lib/api-client'
 import {
   Activity,
   Lock,
@@ -33,11 +35,11 @@ export default function LoginPage() {
     setIsSubmitting(true)
     try {
       await login(username, password)
-    } catch (err: any) {
-      if (err.response?.status === 401) {
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err) && err.response?.status === 401) {
         setError(t('auth.invalidCredentials'))
       } else {
-        setError(err.response?.data?.detail || t('common.error'))
+        setError(getApiErrorMessage(err, t('common.error')))
       }
     } finally {
       setIsSubmitting(false)

@@ -6,7 +6,7 @@ import { reportsApi } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Report } from '@/types/api'
-import { FileText, ArrowRight, CheckCircle2, Clock, UserCheck, Stethoscope, AlertCircle } from 'lucide-react'
+import { FileText, ArrowRight, Clock, UserCheck, Stethoscope, AlertCircle } from 'lucide-react'
 
 export default function GlobalReportsPage() {
   const { user } = useAuth()

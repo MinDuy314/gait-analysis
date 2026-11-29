@@ -3,6 +3,7 @@
 import React, { useEffect, useState, use } from 'react'
 import Link from 'next/link'
 import { reportsApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Report } from '@/types/api'
@@ -30,7 +31,7 @@ export default function SessionReportsPage({
   const isClinician = user?.role === 'professional' || user?.role === 'administrator'
 
   const [sessionReports, setSessionReports] = useState<Report[]>([])
-  const [generatedReport, setGeneratedReport] = useState<Report | null>(null)
+  const [_generatedReport, setGeneratedReport] = useState<Report | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [isDownloading, setIsDownloading] = useState<'md' | 'html' | null>(null)
   const [loading, setLoading] = useState(true)
@@ -58,8 +59,8 @@ export default function SessionReportsPage({
       const rep = await reportsApi.generate(sessionId, type)
       setGeneratedReport(rep)
       setSessionReports((prev) => [rep, ...prev])
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to generate report')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to generate report'))
     } finally {
       setIsGenerating(false)
     }
@@ -85,8 +86,8 @@ export default function SessionReportsPage({
       a.click()
       a.remove()
       window.URL.revokeObjectURL(url)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || (locale === 'vi' ? 'Lỗi khi tải tệp báo cáo.' : 'Error downloading report file.'))
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, locale === 'vi' ? 'Lỗi khi tải tệp báo cáo.' : 'Error downloading report file.'))
     } finally {
       setIsDownloading(null)
     }

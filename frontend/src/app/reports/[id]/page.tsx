@@ -3,6 +3,7 @@
 import React, { useEffect, useState, use } from 'react'
 import Link from 'next/link'
 import { reportsApi, progressApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { GaitTrendChart } from '@/components/charts/GaitTrendChart'
@@ -78,8 +79,8 @@ export default function ReportDetailPage({
       })
       setReport(updated)
       setActionMsg(locale === 'vi' ? 'Đã lưu ghi chú lâm sàng.' : 'Clinician notes and recommendations saved.')
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to save report')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to save report'))
     } finally {
       setSaving(false)
     }
@@ -103,8 +104,8 @@ export default function ReportDetailPage({
       const approved = await reportsApi.approve(report.id)
       setReport(approved)
       setActionMsg(locale === 'vi' ? 'Báo cáo đã được phê duyệt.' : 'Report approved.')
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to approve report')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to approve report'))
     } finally {
       setSaving(false)
     }
@@ -132,8 +133,8 @@ export default function ReportDetailPage({
           ? 'Báo cáo đã được xuất bản. Bệnh nhân có thể xem ngay bây giờ.'
           : 'Report published. Patient can now view this report.'
       )
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to publish report')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to publish report'))
     } finally {
       setSaving(false)
     }
@@ -154,8 +155,8 @@ export default function ReportDetailPage({
       a.click()
       a.remove()
       window.URL.revokeObjectURL(url)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Download failed')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Download failed'))
     } finally {
       setDownloading(null)
     }

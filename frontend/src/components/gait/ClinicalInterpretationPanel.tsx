@@ -44,20 +44,21 @@ export default function ClinicalInterpretationPanel({
   const [editInterp, setEditInterp] = useState('')
   const [editNotes, setEditNotes] = useState('')
 
-  const load = async () => {
-    setLoading(true)
-    try {
-      const res = await interpretationsApi.getForSession(sessionId)
-      setData(res)
-    } catch {
-      setData(null)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    load()
+    let active = true
+    interpretationsApi.getForSession(sessionId)
+      .then((res) => {
+        if (active) setData(res)
+      })
+      .catch(() => {
+        if (active) setData(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [sessionId])
 
   const handleRegenerate = async () => {

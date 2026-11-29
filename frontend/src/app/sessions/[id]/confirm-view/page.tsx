@@ -4,6 +4,7 @@ import React, { useState, useEffect, use } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { sessionsApi, analysisApi, recordingsApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useLanguage } from '@/context/LanguageContext'
 import PoseModelSelect from '@/components/gait/PoseModelSelect'
 import type { PoseModel } from '@/types/api'
@@ -13,8 +14,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   AlertCircle,
-  HelpCircle,
-  Eye,
   Info
 } from 'lucide-react'
 
@@ -74,8 +73,8 @@ export default function ConfirmViewPage({
 
       // Redirect to progress polling page
       router.push(`/sessions/${sessionId}/analysis?job_id=${job.id}&recording_id=${targetRecId || ''}`)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || t('common.error'))
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, t('common.error')))
       setIsSubmitting(false)
     }
   }

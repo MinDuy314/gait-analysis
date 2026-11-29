@@ -84,7 +84,25 @@ function ExercisesContent() {
   }
 
   useEffect(() => {
-    if (subjectId) loadSubjectData(subjectId)
+    if (!subjectId) return
+    let active = true
+    Promise.all([
+      exercisesApi.listAssignments(subjectId),
+      exercisesApi.getAdherence(subjectId),
+    ]).then(([asgns, adh]) => {
+      if (!active) return
+      setAssignments(asgns)
+      setAdherence(adh)
+    }).catch(() => null)
+
+    if (isClinician && initialSessionId) {
+      exercisesApi.suggestionsForSession(initialSessionId).then((sug) => {
+        if (active) setSuggestions(sug)
+      }).catch(() => null)
+    }
+    return () => {
+      active = false
+    }
   }, [subjectId, isClinician, initialSessionId])
 
   const handleAssign = async (e: React.FormEvent) => {
@@ -310,7 +328,7 @@ function ExercisesContent() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <select
                         value={logStatus}
-                        onChange={(e) => setLogStatus(e.target.value as any)}
+                        onChange={(e) => setLogStatus(e.target.value as 'completed' | 'partially_completed' | 'missed')}
                         className="px-2.5 py-1.5 rounded-lg border border-slate-300"
                       >
                         <option value="completed">Completed</option>

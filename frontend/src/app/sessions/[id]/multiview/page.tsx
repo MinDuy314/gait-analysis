@@ -40,7 +40,7 @@ export default function MultiViewAssessmentPage({ params }: { params: Promise<{ 
   const { id: sessionId } = use(params)
   const { locale } = useLanguage()
   const isVi = locale === 'vi'
-  const t = (en: string, vi: string) => (isVi ? vi : en)
+  const t = useCallback((en: string, vi: string) => (isVi ? vi : en), [isVi])
 
   const [data, setData] = useState<MultiViewAssessment | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,8 +65,23 @@ export default function MultiViewAssessmentPage({ params }: { params: Promise<{ 
   }, [sessionId])
 
   useEffect(() => {
-    load()
-  }, [load])
+    let mounted = true
+    sessionsApi.multiview(sessionId)
+      .then((mv) => {
+        if (!mounted) return
+        setData(mv)
+        setError(null)
+      })
+      .catch((err) => {
+        if (mounted) setError(errDetail(err) || t('Failed to load assessment.', 'Không thể tải đánh giá.'))
+      })
+      .finally(() => {
+        if (mounted) setLoading(false)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [sessionId, t])
 
   // Poll while any view is processing.
   const anyProcessing = !!data?.views.some((v) => v.status === 'processing')
@@ -290,7 +305,7 @@ function ViewCard({
   submitting: boolean
   onAnalyse: () => void
 }) {
-  const t = (en: string, vi: string) => (isVi ? vi : en)
+  const t = useCallback((en: string, vi: string) => (isVi ? vi : en), [isVi])
   const statusMeta: Record<string, { cls: string; en: string; vi: string }> = {
     missing: { cls: 'bg-slate-100 text-slate-600 border-slate-200', en: 'Missing', vi: 'Chưa ghi' },
     recorded: { cls: 'bg-sky-50 text-sky-800 border-sky-200', en: 'Recorded – not analysed', vi: 'Đã ghi – chưa phân tích' },

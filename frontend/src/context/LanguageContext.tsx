@@ -1,11 +1,12 @@
 'use client'
 
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import en from '@/i18n/en.json'
 import vi from '@/i18n/vi.json'
 
 type Locale = 'en' | 'vi'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const translations: Record<Locale, any> = { en, vi }
 
 interface LanguageContextType {
@@ -17,21 +18,30 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>('vi') // Default to Vietnamese for local accessibility
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('app_locale') as Locale
+      if (saved && (saved === 'en' || saved === 'vi')) {
+        return saved
+      }
+    }
+    return 'vi' // Default to Vietnamese for local accessibility
+  })
 
   useEffect(() => {
+    // Keep localStorage in sync if locale changes externally
     const saved = localStorage.getItem('app_locale') as Locale
-    if (saved && (saved === 'en' || saved === 'vi')) {
-      setLocaleState(saved)
+    if (saved && (saved === 'en' || saved === 'vi') && saved !== locale) {
+      queueMicrotask(() => setLocaleState(saved))
     }
-  }, [])
+  }, [locale])
 
   const setLocale = (newLocale: Locale) => {
     setLocaleState(newLocale)
     localStorage.setItem('app_locale', newLocale)
   }
 
-  const t = (keyPath: string): string => {
+  const t = useCallback((keyPath: string): string => {
     const parts = keyPath.split('.')
     let current = translations[locale]
     for (const part of parts) {
@@ -51,7 +61,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       }
     }
     return typeof current === 'string' ? current : keyPath
-  }
+  }, [locale])
 
   return (
     <LanguageContext.Provider value={{ locale, setLocale, t }}>

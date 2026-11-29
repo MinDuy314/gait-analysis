@@ -220,6 +220,7 @@ export interface Report {
   clinician_notes?: string | null
   rehabilitation_priorities?: string[] | null
   recommendations?: string | null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   report_data?: Record<string, any> | null
   approved_by?: string | null
   approved_at?: string | null

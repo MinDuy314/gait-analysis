@@ -4,12 +4,12 @@ import React, { useState, useCallback, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useDropzone } from 'react-dropzone'
-import { recordingsApi, sessionsApi } from '@/lib/api'
+import { recordingsApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useLanguage } from '@/context/LanguageContext'
 import {
   UploadCloud,
   FileVideo,
-  CheckCircle2,
   AlertCircle,
   ArrowLeft,
   ArrowRight,
@@ -66,8 +66,8 @@ export default function SessionUploadPage({
 
       // Upload completed -> proceed to confirm camera view
       router.push(`/sessions/${sessionId}/confirm-view?recording_id=${rec.id}`)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || t('upload.error'))
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, t('upload.error')))
       setIsUploading(false)
     }
   }

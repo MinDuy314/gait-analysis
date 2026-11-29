@@ -31,4 +31,16 @@ api.interceptors.response.use(
   }
 )
 
+export function getApiErrorMessage(err: unknown, fallback = 'An error occurred'): string {
+  if (axios.isAxiosError(err)) {
+    const detail = err.response?.data?.detail
+    if (typeof detail === 'string') return detail
+    if (detail && typeof detail === 'object' && 'message' in detail) return String((detail as { message: unknown }).message)
+    if (err.message) return err.message
+  } else if (err instanceof Error) {
+    return err.message
+  }
+  return fallback
+}
+
 export default api

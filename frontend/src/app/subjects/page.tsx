@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { subjectsApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Subject } from '@/types/api'
 import { Users, Plus, Search, Clock, Trash2, ArrowRight, UserPlus, X } from 'lucide-react'
@@ -18,7 +19,6 @@ export default function SubjectsPage() {
   const [error, setError] = useState<string | null>(null)
 
   const loadSubjects = () => {
-    setLoading(true)
     subjectsApi
       .list(0, 50)
       .then((res) => setSubjects(res.items || []))
@@ -27,7 +27,19 @@ export default function SubjectsPage() {
   }
 
   useEffect(() => {
-    loadSubjects()
+    let active = true
+    subjectsApi
+      .list(0, 50)
+      .then((res) => {
+        if (active) setSubjects(res.items || [])
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -39,19 +51,19 @@ export default function SubjectsPage() {
       setDisplayName('')
       setShowModal(false)
       loadSubjects()
-    } catch (err: any) {
-      setError(err.response?.data?.detail || t('common.error'))
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, t('common.error')))
     } finally {
       setIsCreating(false)
     }
   }
 
-  const handleDelete = async (id: string, name?: string) => {
+  const handleDelete = async (id: string, _name?: string) => {
     if (!confirm(t('subjects.confirmDelete'))) return
     try {
       await subjectsApi.delete(id)
       setSubjects((prev) => prev.filter((s) => s.id !== id))
-    } catch (err) {
+    } catch {
       alert(t('common.error'))
     }
   }

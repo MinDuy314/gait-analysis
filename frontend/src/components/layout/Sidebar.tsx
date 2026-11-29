@@ -13,7 +13,6 @@ import {
   FileText,
   PlayCircle,
   Building2,
-  Settings,
   HelpCircle
 } from 'lucide-react'
 

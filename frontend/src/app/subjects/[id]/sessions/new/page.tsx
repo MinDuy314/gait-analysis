@@ -4,6 +4,7 @@ import React, { useState, use, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { sessionsApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useLanguage } from '@/context/LanguageContext'
 import { ArrowLeft, ChevronDown, ChevronUp, Play, Layers, AlertCircle, Video, Check } from 'lucide-react'
 import type { CameraView } from '@/types/api'
@@ -71,7 +72,7 @@ export default function NewSessionPage({
   const [height, setHeight] = useState<string>('')
   const [mass, setMass] = useState<string>('')
   const [slopeDeg, setSlopeDeg] = useState<string>('')
-  const [walkingDirection, setWalkingDirection] = useState<string>('')
+  const [walkingDirection, _setWalkingDirection] = useState<string>('')
   const [footwear, setFootwear] = useState<string>('barefoot')
   const [notes, setNotes] = useState<string>('')
 
@@ -90,7 +91,7 @@ export default function NewSessionPage({
     setIsSubmitting(true)
     setError(null)
 
-    const payload: any = {
+    const payload: Record<string, unknown> = {
       camera_view: mode === 'multi_view' ? selectedViews[0] : cameraView,
       walking_surface: walkingSurface || undefined,
       client_request_id: clientRequestId.current,
@@ -112,8 +113,8 @@ export default function NewSessionPage({
       const sess = await sessionsApi.create(subjectId, payload)
       // Multi-view sessions go to the per-view recorder; single-view keeps the upload step
       router.push(mode === 'multi_view' ? `/sessions/${sess.id}/record` : `/sessions/${sess.id}/upload`)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || t('common.error'))
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, t('common.error')))
       setIsSubmitting(false)
     }
   }

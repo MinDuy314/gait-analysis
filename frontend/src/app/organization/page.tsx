@@ -1,10 +1,9 @@
 'use client'
 
 import React from 'react'
-import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
-import { Building2, Users, ShieldCheck, Mail, Plus, ArrowRight } from 'lucide-react'
+import { Building2, Users, ShieldCheck, Mail, Plus } from 'lucide-react'
 
 export default function OrganizationPage() {
   const { user, organization, setOrganization } = useAuth()

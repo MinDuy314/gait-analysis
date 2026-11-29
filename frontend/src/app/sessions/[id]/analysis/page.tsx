@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { jobsApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Job } from '@/types/api'
 import {
@@ -59,9 +60,9 @@ export default function AnalysisProgressPage({
         } else if (j.status === 'failed' || j.status === 'cancelled') {
           if (intervalId) clearInterval(intervalId)
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isMounted) return
-        setError(err.response?.data?.detail || 'Failed to poll job status')
+        setError(getApiErrorMessage(err, 'Failed to poll job status'))
       }
     }
 
@@ -81,8 +82,8 @@ export default function AnalysisProgressPage({
     try {
       const newJob = await jobsApi.retry(jobId)
       setJob(newJob)
-    } catch (err: any) {
-      alert(err.response?.data?.detail || t('common.error'))
+    } catch (err: unknown) {
+      alert(getApiErrorMessage(err, t('common.error')))
     } finally {
       setIsRetrying(false)
     }
@@ -233,7 +234,6 @@ export default function AnalysisProgressPage({
           </span>
           <div className="space-y-2">
             {stages.map((stg) => {
-              const firstIdx = Math.min(...stg.match.map((m) => stageOrder.indexOf(m)))
               const lastIdx = Math.max(...stg.match.map((m) => stageOrder.indexOf(m)))
               const isCurrent = !isCompleted && !isFailed && !!job?.current_stage && stg.match.includes(job.current_stage)
               const isDone = isCompleted || (!isCurrent && currentStageIdx > lastIdx)

@@ -121,6 +121,7 @@ export function GaitTrendChart({
                 stroke={color}
                 strokeWidth={2.5}
                 connectNulls={false}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 dot={(props: any) => {
                   const { cx, cy, payload } = props
                   if (cx == null || cy == null || payload?.value == null) return <g key={props.key} />

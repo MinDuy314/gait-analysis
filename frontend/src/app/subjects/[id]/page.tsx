@@ -6,9 +6,7 @@ import { subjectsApi, sessionsApi } from '@/lib/api'
 import { useLanguage } from '@/context/LanguageContext'
 import type { Subject, Session } from '@/types/api'
 import {
-  Users,
   Calendar,
-  PlayCircle,
   Plus,
   ArrowLeft,
   ArrowRight,

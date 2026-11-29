@@ -10,13 +10,11 @@ import {
   Users,
   Activity,
   PlayCircle,
-  FileText,
   Clock,
   ArrowRight,
   TrendingUp,
   ShieldCheck,
-  CheckCircle2,
-  AlertCircle
+  CheckCircle2
 } from 'lucide-react'
 
 export default function DashboardPage() {

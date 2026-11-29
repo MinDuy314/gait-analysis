@@ -4,6 +4,7 @@ import React, { useEffect, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { subjectsApi, progressApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api-client'
 import { useLanguage } from '@/context/LanguageContext'
 import { GaitTrendChart } from '@/components/charts/GaitTrendChart'
 import type {
@@ -76,9 +77,7 @@ function ProgressContent() {
 
   useEffect(() => {
     if (!selectedSubjectId) return
-    setLoadingProgress(true)
-    setError(null)
-    setComparison(null)
+    let active = true
 
     const params: { start_date?: string; end_date?: string } = {}
     if (dateRange === '30d' || dateRange === '90d') {
@@ -92,14 +91,24 @@ function ProgressContent() {
     progressApi
       .longitudinal(selectedSubjectId, params)
       .then((data) => {
+        if (!active) return
         setProgress(data)
         if (data.timeline.length >= 2) {
           setCompareS1(data.timeline[0].session_id)
           setCompareS2(data.timeline[data.timeline.length - 1].session_id)
         }
       })
-      .catch((err) => setError(err.response?.data?.detail || 'Failed to load longitudinal progress'))
-      .finally(() => setLoadingProgress(false))
+      .catch((err) => {
+        if (!active) return
+        setError(getApiErrorMessage(err, 'Failed to load longitudinal progress'))
+      })
+      .finally(() => {
+        if (active) setLoadingProgress(false)
+      })
+
+    return () => {
+      active = false
+    }
   }, [selectedSubjectId, dateRange, customStart, customEnd])
 
   const handleCompare = async () => {
@@ -108,8 +117,8 @@ function ProgressContent() {
     try {
       const res = await progressApi.compareSessions(selectedSubjectId, compareS1, compareS2)
       setComparison(res)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Session comparison failed')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Session comparison failed'))
     } finally {
       setComparing(false)
     }

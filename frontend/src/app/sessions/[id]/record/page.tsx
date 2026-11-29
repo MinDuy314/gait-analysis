@@ -143,7 +143,7 @@ export default function MultiViewRecordPage({ params }: { params: Promise<{ id: 
   const [actionError, setActionError] = useState<string | null>(null)
   const [viewsSaving, setViewsSaving] = useState(false)
 
-  const t = (en: string, vi: string) => (isVi ? vi : en)
+  const t = useCallback((en: string, vi: string) => (isVi ? vi : en), [isVi])
 
   // ── Load session state (supports resuming an incomplete session) ──────────
   const refresh = useCallback(async () => {
@@ -154,21 +154,26 @@ export default function MultiViewRecordPage({ params }: { params: Promise<{ id: 
 
   useEffect(() => {
     let mounted = true
-    refresh()
-      .then((mv) => {
+    const loadSession = async () => {
+      try {
+        const mv = await sessionsApi.multiview(sessionId)
         if (!mounted) return
+        setSummary(mv)
         const views = mv.selected_views?.length ? mv.selected_views : (['front', 'side', 'rear'] as CameraView[])
         setSelectedViews(views)
         const firstMissing = views.find((v) => mv.missing_views.includes(v))
         setActiveView(firstMissing || views[0])
-      })
-      .catch((err) => mounted && setLoadError(errDetail(err) || t('Failed to load session.', 'Không thể tải phiên.')))
-      .finally(() => mounted && setLoading(false))
+      } catch (err) {
+        if (mounted) setLoadError(errDetail(err) || t('Failed to load session.', 'Không thể tải phiên.'))
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+    loadSession()
     return () => {
       mounted = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refresh])
+  }, [sessionId, t])
 
   const viewState = (v: CameraView): MultiViewView | undefined => summary?.views.find((x) => x.camera_view === v)
   const isSaved = (v: CameraView) => !!viewState(v)?.recording

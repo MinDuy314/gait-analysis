@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import api from '@/lib/api-client'
+import api, { getApiErrorMessage } from '@/lib/api-client'
 import { observationsApi, recordingsApi } from '@/lib/api'
 import type {
   ClinicalObservation,
@@ -154,8 +154,6 @@ export default function InteractiveGaitVideoPlayer({
   useEffect(() => {
     let cancelled = false
     let blobUrl: string | null = null
-    setVideoLoading(true)
-    setVideoError(null)
 
     const fetchVideo = async () => {
       try {
@@ -167,7 +165,7 @@ export default function InteractiveGaitVideoPlayer({
         blobUrl = window.URL.createObjectURL(res.data)
         setVideoBlobUrl(blobUrl)
         setVideoLoading(false)
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (cancelled) return
         if (annotationStatus === 'completed') {
           try {
@@ -181,8 +179,9 @@ export default function InteractiveGaitVideoPlayer({
             return
           } catch {}
         }
+        const isAuthError = typeof err === 'object' && err !== null && 'response' in err && (err as { response?: { status?: number } }).response?.status === 403
         setVideoError(
-          err?.response?.status === 403
+          isAuthError
             ? isVi ? 'Không có quyền truy cập video.' : 'Unauthorized to view this video.'
             : isVi ? 'Không thể tải video gốc.' : 'Failed to load video stream.',
         )
@@ -518,8 +517,8 @@ export default function InteractiveGaitVideoPlayer({
         setObservations((prev) => [...prev, created].sort((a, b) => a.timestamp_s - b.timestamp_s))
       }
       setShowObsForm(false)
-    } catch (err: any) {
-      setObsError(err?.response?.data?.detail || (isVi ? 'Lưu thất bại.' : 'Failed to save observation.'))
+    } catch (err: unknown) {
+      setObsError(getApiErrorMessage(err, isVi ? 'Lưu thất bại.' : 'Failed to save observation.'))
     } finally {
       setObsSaving(false)
     }
