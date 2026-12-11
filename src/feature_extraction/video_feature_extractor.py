@@ -46,10 +46,56 @@ class VideoGaitFeature(BaseModel):
     normalized_101_curve: Optional[List[float]] = None
 
 
+def _estimate_pixels_per_meter(
+    poses: List[FramePose],
+    height_m: Optional[float],
+) -> tuple[Optional[float], Optional[str]]:
+    """Estimate pixels-per-meter scale from full-body pixel height and subject height_m."""
+    if not height_m or height_m <= 0:
+        return None, "Subject height_m not provided"
+    if not poses:
+        return None, "No pose frames available"
+
+    body_heights_px: List[float] = []
+    for p in poses:
+        lm = p.landmarks
+        top_y: Optional[float] = None
+        if "nose" in lm and lm["nose"].is_visible:
+            top_y = lm["nose"].y_px
+        elif "left_ear" in lm and lm["left_ear"].is_visible:
+            top_y = lm["left_ear"].y_px
+        elif "right_ear" in lm and lm["right_ear"].is_visible:
+            top_y = lm["right_ear"].y_px
+
+        bot_y: Optional[float] = None
+        ankle_ys = [
+            lm[k].y_px
+            for k in ("left_ankle", "right_ankle")
+            if k in lm and lm[k].is_visible
+        ]
+        if ankle_ys:
+            bot_y = max(ankle_ys)
+
+        if top_y is not None and bot_y is not None:
+            span_px = abs(bot_y - top_y)
+            # Nose-to-ankle is ~89% of standing stature.
+            est_full_px = span_px * 1.12
+            if est_full_px >= 80.0:
+                body_heights_px.append(est_full_px)
+
+    if len(body_heights_px) < max(3, int(len(poses) * 0.3)):
+        return None, "Full body not consistently framed for height-based scaling"
+
+    median_body_px = float(np.median(body_heights_px))
+    return median_body_px / float(height_m), None
+
+
 def extract_video_features(
     poses: List[FramePose],
     cycles: List[GaitCycle],
     camera_view: str = "side",
+    height_m: Optional[float] = None,
+    leg_length_m: Optional[float] = None,
 ) -> List[VideoGaitFeature]:
     """Extract view-supported features across segmented cycles."""
     features: List[VideoGaitFeature] = []
@@ -197,27 +243,226 @@ def extract_video_features(
                     )
                 )
 
-    # 3. Frontal view features (Knee alignment / Trunk lateral lean)
-    if camera_view == "front":
-        trunk_leans = []
+    # 3. Height-scaled step length & estimated gait speed (Sagittal / Side view)
+    if camera_view in {"side", "unknown"}:
+        px_per_m, scale_err = _estimate_pixels_per_meter(poses, height_m)
+        if px_per_m is not None and n_cycles > 0:
+            frame_map = {p.frame_index: idx for idx, p in enumerate(poses)}
+            side_step_lengths: dict[str, float] = {}
+            for side in ("left", "right"):
+                side_cycles = [c for c in complete_cycles if c.side == side]
+                step_px_vals: List[float] = []
+                for cyc in side_cycles:
+                    if cyc.start_frame in frame_map and cyc.end_frame in frame_map:
+                        s_idx = frame_map[cyc.start_frame]
+                        e_idx = frame_map[cyc.end_frame]
+                        seps = [
+                            abs(p.landmarks["left_ankle"].x_px - p.landmarks["right_ankle"].x_px)
+                            for p in poses[s_idx : e_idx + 1]
+                            if "left_ankle" in p.landmarks
+                            and "right_ankle" in p.landmarks
+                            and p.landmarks["left_ankle"].is_visible
+                            and p.landmarks["right_ankle"].is_visible
+                        ]
+                        if seps:
+                            step_px_vals.append(float(np.max(seps)))
+                if step_px_vals:
+                    step_m = float(np.mean(step_px_vals)) / px_per_m
+                    side_step_lengths[side] = step_m
+                    features.append(
+                        VideoGaitFeature(
+                            feature_name=f"{side}_step_length_m",
+                            value=round(step_m, 3),
+                            unit="meters",
+                            side=side,
+                            camera_view=camera_view,
+                            measurement_method="height_scaled_inter_ankle_separation",
+                            quality_status="estimated",
+                            confidence=0.60,
+                            cycle_count=len(step_px_vals),
+                        )
+                    )
+
+            if side_step_lengths:
+                mean_step_m = float(np.mean(list(side_step_lengths.values())))
+                mean_dur = float(np.mean([c.duration_s for c in complete_cycles]))
+                cadence_spm = (60.0 / mean_dur) * 2.0
+                est_speed_ms = mean_step_m * (cadence_spm / 60.0)
+                features.append(
+                    VideoGaitFeature(
+                        feature_name="estimated_gait_speed_ms",
+                        value=round(est_speed_ms, 3),
+                        unit="m/s",
+                        camera_view=camera_view,
+                        measurement_method="height_scaled_step_length_x_cadence",
+                        quality_status="estimated",
+                        confidence=0.55,
+                        cycle_count=n_cycles,
+                    )
+                )
+                if height_m and height_m > 0:
+                    features.append(
+                        VideoGaitFeature(
+                            feature_name="step_length_normalized_height",
+                            value=round(mean_step_m / float(height_m), 3),
+                            unit="ratio",
+                            camera_view=camera_view,
+                            measurement_method="height_normalized_step_length",
+                            quality_status="estimated",
+                            confidence=0.60,
+                            cycle_count=n_cycles,
+                        )
+                    )
+                if leg_length_m and leg_length_m > 0:
+                    features.append(
+                        VideoGaitFeature(
+                            feature_name="step_length_normalized_leg",
+                            value=round(mean_step_m / float(leg_length_m), 3),
+                            unit="ratio",
+                            camera_view=camera_view,
+                            measurement_method="leg_length_normalized_step_length",
+                            quality_status="estimated",
+                            confidence=0.60,
+                            cycle_count=n_cycles,
+                        )
+                    )
+        else:
+            features.append(
+                VideoGaitFeature(
+                    feature_name="estimated_gait_speed_ms",
+                    value=None,
+                    unit="m/s",
+                    camera_view=camera_view,
+                    measurement_method="height_scaled_step_length_x_cadence",
+                    quality_status="unavailable",
+                    confidence=0.0,
+                    unavailability_reason=scale_err or "No complete gait cycles segmented",
+                )
+            )
+
+        # 4. Sagittal ankle dorsiflexion / toe-clearance proxy
+        frame_map = {p.frame_index: idx for idx, p in enumerate(poses)}
+        for side in ("left", "right"):
+            side_cycles = [c for c in complete_cycles if c.side == side]
+            knee_k = f"{side}_knee"
+            ank_k = f"{side}_ankle"
+            toe_k = f"{side}_foot_index" if any(f"{side}_foot_index" in p.landmarks for p in poses) else f"{side}_toe"
+
+            ank_angles: List[float] = []
+            shank_lengths: List[float] = []
+            ank_ys: List[float] = []
+            for p in poses:
+                lm = p.landmarks
+                if knee_k in lm and ank_k in lm and lm[knee_k].is_visible and lm[ank_k].is_visible:
+                    dx = lm[knee_k].x_px - lm[ank_k].x_px
+                    dy = lm[knee_k].y_px - lm[ank_k].y_px
+                    shank_lengths.append(float(np.hypot(dx, dy)))
+                    ank_ys.append(lm[ank_k].y_px)
+                    if toe_k in lm and lm[toe_k].is_visible:
+                        ang = compute_2d_angle(
+                            (lm[knee_k].x_px, lm[knee_k].y_px),
+                            (lm[ank_k].x_px, lm[ank_k].y_px),
+                            (lm[toe_k].x_px, lm[toe_k].y_px),
+                        )
+                        ank_angles.append(ang)
+
+            if len(ank_angles) >= max(5, int(len(poses) * 0.3)):
+                ank_rom = float(np.max(ank_angles) - np.min(ank_angles))
+                features.append(
+                    VideoGaitFeature(
+                        feature_name=f"{side}_ankle_dorsiflexion_rom",
+                        value=round(ank_rom, 1),
+                        unit="degrees",
+                        side=side,
+                        camera_view=camera_view,
+                        measurement_method="2d_planar_ankle_angle",
+                        quality_status="estimated",
+                        confidence=0.65,
+                        cycle_count=len(side_cycles),
+                    )
+                )
+
+            if shank_lengths and len(ank_ys) >= 5:
+                med_shank = float(np.median(shank_lengths))
+                if med_shank > 10.0:
+                    lift_norm = float(np.percentile(ank_ys, 90) - np.percentile(ank_ys, 10)) / med_shank
+                    features.append(
+                        VideoGaitFeature(
+                            feature_name=f"{side}_toe_clearance_proxy_norm",
+                            value=round(lift_norm, 3),
+                            unit="shank_ratio",
+                            side=side,
+                            camera_view=camera_view,
+                            measurement_method="ankle_vertical_excursion_shank_normalized",
+                            quality_status="estimated",
+                            confidence=0.65,
+                            cycle_count=len(side_cycles),
+                        )
+                    )
+
+    # 5. Frontal / Rear view features (Trunk lateral lean & Pelvic obliquity/drop)
+    if camera_view in {"front", "rear"}:
+        trunk_leans_px: List[float] = []
+        trunk_leans_deg: List[float] = []
+        pelvic_obliquity_deg: List[float] = []
         for p in poses:
             lm = p.landmarks
             if "left_shoulder" in lm and "right_shoulder" in lm and "left_hip" in lm and "right_hip" in lm:
                 mid_sh_x = (lm["left_shoulder"].x_px + lm["right_shoulder"].x_px) / 2.0
+                mid_sh_y = (lm["left_shoulder"].y_px + lm["right_shoulder"].y_px) / 2.0
                 mid_hp_x = (lm["left_hip"].x_px + lm["right_hip"].x_px) / 2.0
+                mid_hp_y = (lm["left_hip"].y_px + lm["right_hip"].y_px) / 2.0
                 dx = mid_sh_x - mid_hp_x
-                trunk_leans.append(abs(dx))
+                dy = mid_hp_y - mid_sh_y  # positive upward in image coords
+                trunk_leans_px.append(abs(dx))
+                if abs(dy) > 5.0:
+                    trunk_leans_deg.append(float(np.degrees(np.arctan2(abs(dx), abs(dy)))))
 
-        if trunk_leans:
+            if (
+                "left_hip" in lm
+                and "right_hip" in lm
+                and lm["left_hip"].is_visible
+                and lm["right_hip"].is_visible
+            ):
+                h_dx = abs(lm["right_hip"].x_px - lm["left_hip"].x_px)
+                h_dy = abs(lm["right_hip"].y_px - lm["left_hip"].y_px)
+                if h_dx > 5.0:
+                    pelvic_obliquity_deg.append(float(np.degrees(np.arctan2(h_dy, h_dx))))
+
+        if trunk_leans_px and camera_view == "front":
             features.append(
                 VideoGaitFeature(
                     feature_name="trunk_lateral_displacement_px",
-                    value=round(float(np.mean(trunk_leans)), 2),
+                    value=round(float(np.mean(trunk_leans_px)), 2),
                     unit="pixels",
                     camera_view=camera_view,
                     measurement_method="2d_coronal_trunk_offset",
                     quality_status="measured",
                     confidence=0.70,
+                )
+            )
+        if trunk_leans_deg:
+            features.append(
+                VideoGaitFeature(
+                    feature_name="trunk_lateral_lean_deg",
+                    value=round(float(np.mean(trunk_leans_deg)), 2),
+                    unit="degrees",
+                    camera_view=camera_view,
+                    measurement_method="2d_coronal_trunk_angle",
+                    quality_status="estimated",
+                    confidence=0.70,
+                )
+            )
+        if pelvic_obliquity_deg:
+            features.append(
+                VideoGaitFeature(
+                    feature_name="pelvic_obliquity_deg",
+                    value=round(float(np.mean(pelvic_obliquity_deg)), 2),
+                    unit="degrees",
+                    camera_view=camera_view,
+                    measurement_method="2d_coronal_pelvic_tilt_angle",
+                    quality_status="estimated",
+                    confidence=0.68,
                 )
             )
 

@@ -25,6 +25,7 @@ from src.database.repositories import SessionRepository, SubjectRepository
 from src.progress.longitudinal_service import build_longitudinal_progress
 from src.reporting.individual_report import generate_individual_report
 from src.reporting.professional_report import generate_professional_report
+from src.reporting.clinical_actionable_report import generate_clinical_actionable_report
 from src.reporting.report_renderer import ReportRenderer
 import uuid
 from datetime import datetime
@@ -37,7 +38,12 @@ def _require_clinician(user: User, action: str = "perform this action"):
         raise HTTPException(status_code=403, detail=f"Only authorized clinicians can {action}")
 
 
-def _build_report_from_record(db: Session, record: ReportRecord, clinician_name: Optional[str] = None):
+def _build_report_from_record(
+    db: Session,
+    record: ReportRecord,
+    clinician_name: Optional[str] = None,
+    use_llm: Optional[bool] = None,
+):
     """Regenerate report markdown and structured data preserving clinician edits."""
     sess = SessionRepository(db).get(record.session_id)
     assessment_record = db.query(AssessmentRecord).filter(
@@ -65,6 +71,23 @@ def _build_report_from_record(db: Session, record: ReportRecord, clinician_name:
             clinician_notes=record.clinician_notes,
             rehabilitation_priorities=record.rehabilitation_priorities,
             recommendations=record.recommendations,
+        )
+    elif record.report_type == "clinical_actionable":
+        gca = db.query(GaitCycleAnalysisRecord).filter(
+            GaitCycleAnalysisRecord.session_id == record.session_id,
+            GaitCycleAnalysisRecord.status == "analysed",
+        ).first()
+        report = generate_clinical_actionable_report(
+            assessment,
+            diagnosis=getattr(sess, "diagnosis", None),
+            assistive_device=getattr(sess, "assistive_device", None),
+            height_m=getattr(sess, "height_m", None),
+            leg_length_m=getattr(sess, "leg_length_m", None),
+            clinical_concern=getattr(sess, "clinical_concern", None),
+            walking_speed_ms=getattr(sess, "walking_speed_ms", None),
+            gait_cycle_summary=(gca.analysis_data if gca else None),
+            longitudinal=longitudinal,
+            use_llm=use_llm,
         )
     else:
         recs = db.query(Recording).filter(
@@ -228,8 +251,28 @@ def generate_report(
             rehabilitation_priorities=payload.rehabilitation_priorities,
             recommendations=payload.recommendations,
         )
+    elif payload.report_type == "clinical_actionable":
+        gca = db.query(GaitCycleAnalysisRecord).filter(
+            GaitCycleAnalysisRecord.session_id == session_id,
+            GaitCycleAnalysisRecord.status == "analysed",
+        ).first()
+        report = generate_clinical_actionable_report(
+            assessment,
+            diagnosis=getattr(sess, "diagnosis", None),
+            assistive_device=getattr(sess, "assistive_device", None),
+            height_m=getattr(sess, "height_m", None),
+            leg_length_m=getattr(sess, "leg_length_m", None),
+            clinical_concern=getattr(sess, "clinical_concern", None),
+            walking_speed_ms=getattr(sess, "walking_speed_ms", None),
+            gait_cycle_summary=(gca.analysis_data if gca else None),
+            longitudinal=longitudinal,
+            use_llm=payload.use_llm,
+        )
     else:
-        raise HTTPException(status_code=400, detail="report_type must be 'individual' or 'professional'")
+        raise HTTPException(
+            status_code=400,
+            detail="report_type must be 'individual', 'professional', or 'clinical_actionable'",
+        )
 
     file_path = renderer.save(report)
     now = datetime.utcnow()

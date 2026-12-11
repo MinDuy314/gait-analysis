@@ -50,6 +50,8 @@ def process_video_pipeline(
     max_frames: Optional[int] = None,
     cfg: Optional[AppConfig] = None,
     progress_callback: Optional[callable] = None,
+    height_m: Optional[float] = None,
+    leg_length_m: Optional[float] = None,
 ) -> VideoAnalysisResult:
     """Execute complete video processing pipeline from ingestion to feature extraction."""
     cfg = cfg or AppConfig()
@@ -112,6 +114,8 @@ def process_video_pipeline(
         poses=poses,
         cycles=cycles,
         camera_view=view_res.predicted_view,
+        height_m=height_m,
+        leg_length_m=leg_length_m,
     )
 
     # 7. Gait-cycle phase analysis (Feature 02). Failures here must not break the pipeline.

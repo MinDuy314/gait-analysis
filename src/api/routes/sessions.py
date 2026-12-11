@@ -34,6 +34,15 @@ def create_session(
             return existing
 
     data = payload.model_dump(exclude_none=True)
+    # Inherit subject-level clinical defaults when omitted on the session.
+    for sess_field, subj_field in (
+        ("diagnosis", "default_diagnosis"),
+        ("assistive_device", "default_assistive_device"),
+        ("height_m", "default_height_m"),
+        ("leg_length_m", "default_leg_length_m"),
+    ):
+        if sess_field not in data and getattr(subject, subj_field, None) is not None:
+            data[sess_field] = getattr(subject, subj_field)
     if data.get("selected_views"):
         data.setdefault("assessment_mode", "multi_view")
         # Keep the legacy single camera_view populated with the primary selected view.
