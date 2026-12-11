@@ -26,10 +26,18 @@ def _normalize_views(views: Optional[List[str]]) -> Optional[List[str]]:
 
 class SubjectCreate(BaseModel):
     display_name: Optional[str] = None
+    default_diagnosis: Optional[str] = None
+    default_assistive_device: Optional[str] = None
+    default_height_m: Optional[float] = Field(default=None, gt=0.3, lt=2.6)
+    default_leg_length_m: Optional[float] = Field(default=None, gt=0.1, lt=1.6)
 
 
 class SubjectUpdate(BaseModel):
     display_name: Optional[str] = None
+    default_diagnosis: Optional[str] = None
+    default_assistive_device: Optional[str] = None
+    default_height_m: Optional[float] = Field(default=None, gt=0.3, lt=2.6)
+    default_leg_length_m: Optional[float] = Field(default=None, gt=0.1, lt=1.6)
 
 
 class SessionCreate(BaseModel):
@@ -40,8 +48,12 @@ class SessionCreate(BaseModel):
     footwear: Optional[str] = None
     camera_view: Optional[str] = None
     calibration_status: Optional[str] = None
-    height_m: Optional[float] = None
+    height_m: Optional[float] = Field(default=None, gt=0.3, lt=2.6)
+    leg_length_m: Optional[float] = Field(default=None, gt=0.1, lt=1.6)
     mass_kg: Optional[float] = None
+    diagnosis: Optional[str] = None
+    assistive_device: Optional[str] = None
+    clinical_concern: Optional[str] = None
     notes: Optional[str] = None
     assessment_mode: Optional[str] = None  # single_view | multi_view
     selected_views: Optional[List[str]] = None
@@ -85,11 +97,12 @@ class AnalysisRequest(BaseModel):
 
 
 class ReportRequest(BaseModel):
-    report_type: str = "individual"  # "individual" or "professional"
+    report_type: str = "individual"  # "individual", "professional", or "clinical_actionable"
     title: Optional[str] = None
     clinician_notes: Optional[str] = None
     rehabilitation_priorities: Optional[list[str]] = None
     recommendations: Optional[str] = None
+    use_llm: Optional[bool] = None
 
 
 class ReportUpdateRequest(BaseModel):

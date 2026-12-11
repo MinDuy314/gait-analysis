@@ -15,6 +15,10 @@ class PaginatedResponse(BaseModel, Generic[T]):
 class SubjectResponse(BaseModel):
     id: str
     display_name: Optional[str] = None
+    default_diagnosis: Optional[str] = None
+    default_assistive_device: Optional[str] = None
+    default_height_m: Optional[float] = None
+    default_leg_length_m: Optional[float] = None
     created_at: datetime
     model_config = {"from_attributes": True}
 
@@ -26,7 +30,11 @@ class SessionResponse(BaseModel):
     walking_speed_ms: Optional[float] = None
     walking_surface: Optional[str] = None
     height_m: Optional[float] = None
+    leg_length_m: Optional[float] = None
     mass_kg: Optional[float] = None
+    diagnosis: Optional[str] = None
+    assistive_device: Optional[str] = None
+    clinical_concern: Optional[str] = None
     session_status: Optional[str] = "active"
     summary: Optional[str] = None
     notes: Optional[str] = None

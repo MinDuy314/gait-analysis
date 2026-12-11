@@ -8,6 +8,7 @@ from datetime import datetime
 class ReportType(str, Enum):
     individual = "individual"
     professional = "professional"
+    clinical_actionable = "clinical_actionable"
 
 
 class ReportStatus(str, Enum):

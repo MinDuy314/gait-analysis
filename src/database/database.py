@@ -73,6 +73,14 @@ def init_db(db_url: str = None):
         ("recordings", "superseded_at DATETIME"),
         ("recordings", "superseded_by_id TEXT"),
         ("recordings", "overlay_data_path TEXT"),
+        ("subjects", "default_diagnosis TEXT"),
+        ("subjects", "default_assistive_device TEXT"),
+        ("subjects", "default_height_m REAL"),
+        ("subjects", "default_leg_length_m REAL"),
+        ("sessions", "leg_length_m REAL"),
+        ("sessions", "diagnosis TEXT"),
+        ("sessions", "assistive_device TEXT"),
+        ("sessions", "clinical_concern TEXT"),
     ]
     with engine.connect() as conn:
         for tbl_name, col_def in _migrations:

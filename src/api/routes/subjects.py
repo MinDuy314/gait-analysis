@@ -20,6 +20,10 @@ def create_subject(
     repo = SubjectRepository(db)
     subject = repo.create(display_name=payload.display_name, owner_id=current_user.id)
     subject.organization_id = current_user.organization_id
+    for field in ("default_diagnosis", "default_assistive_device", "default_height_m", "default_leg_length_m"):
+        val = getattr(payload, field, None)
+        if val is not None:
+            setattr(subject, field, val)
     db.commit()
     db.refresh(subject)
     return subject
@@ -71,8 +75,19 @@ def update_subject(
     if not s:
         raise HTTPException(status_code=404, detail="Subject not found")
     verify_subject_access(s, current_user)
-    if payload.display_name is not None:
-        s.display_name = payload.display_name
+    updated = False
+    for field in (
+        "display_name",
+        "default_diagnosis",
+        "default_assistive_device",
+        "default_height_m",
+        "default_leg_length_m",
+    ):
+        val = getattr(payload, field, None)
+        if val is not None:
+            setattr(s, field, val)
+            updated = True
+    if updated:
         db.commit()
         db.refresh(s)
     return s

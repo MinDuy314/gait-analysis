@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from src.core.logging import get_logger
-from src.database.repositories import JobRepository, RecordingRepository
+from src.database.repositories import JobRepository, RecordingRepository, SessionRepository
 from src.database.models import AssessmentRecord, GaitCycleAnalysisRecord
 
 logger = get_logger(__name__)
@@ -162,13 +162,19 @@ def run_analysis_pipeline(
                     total_frames=safe_tot,
                 )
 
+            sess_obj = SessionRepository(db).get(session_id)
             from src.video.video_pipeline_runner import process_video_pipeline
-            pipeline_result = process_video_pipeline(
-                video_path=path_obj,
-                session_id=session_id,
-                estimator_type=pose_model,
-                progress_callback=on_frame_progress,
-            )
+            pipeline_kwargs: Dict[str, Any] = {
+                "video_path": path_obj,
+                "session_id": session_id,
+                "estimator_type": pose_model,
+                "progress_callback": on_frame_progress,
+            }
+            if getattr(sess_obj, "height_m", None) is not None:
+                pipeline_kwargs["height_m"] = sess_obj.height_m
+            if getattr(sess_obj, "leg_length_m", None) is not None:
+                pipeline_kwargs["leg_length_m"] = sess_obj.leg_length_m
+            pipeline_result = process_video_pipeline(**pipeline_kwargs)
 
             poses = pipeline_result.poses
             from src.gait_events.gait_cycle_analysis import (
